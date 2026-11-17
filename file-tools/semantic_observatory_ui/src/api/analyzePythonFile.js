@@ -1,6 +1,6 @@
 const DEFAULT_API_URL = "http://127.0.0.1:8765/api/analyze";
 
-export async function analyzePythonFile(file) {
+export async function analyzePythonFile(file, sourceText) {
   if (!file) {
     throw new Error("No file selected.");
   }
@@ -8,7 +8,7 @@ export async function analyzePythonFile(file) {
     throw new Error("Only .py files are supported.");
   }
 
-  const source = await file.text();
+  const source = sourceText ?? await file.text();
   const response = await fetch(import.meta.env.VITE_OBSERVATORY_API_URL ?? DEFAULT_API_URL, {
     method: "POST",
     headers: {

@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { analyzePythonFile } from "../../api/analyzePythonFile.js";
+import { hashSource, listScenes, loadLastScene, loadScene, parseScene, saveScene, sceneKey } from "../../data/sceneStore.js";
 import {
   filterOptions as sampleFilterOptions,
   phaseSymbols as samplePhaseSymbols,
@@ -75,23 +76,30 @@ function sortCards(cards, sortMode) {
 }
 
 export function SemanticFlatView() {
-  const [uiData, setUiData] = useState({
+  const [scene, setScene] = useState(() => loadLastScene());
+  const [savedScenes, setSavedScenes] = useState(() => listScenes());
+  const [currentFile, setCurrentFile] = useState(null);
+  const [storageNotice, setStorageNotice] = useState("");
+  const uiData = scene ? {
+    ...scene.ui,
+    sourceName: scene.source.displayName,
+  } : {
     semanticCards: sampleSemanticCards,
     filterOptions: sampleFilterOptions,
     phaseSymbols: samplePhaseSymbols,
     sourceName: "Sample data",
-  });
+  };
   const [analysisStatus, setAnalysisStatus] = useState({
-    state: "sample",
-    message: "Sample data",
+    state: scene ? "saved" : "sample",
+    message: scene ? "Restored saved scene" : "Sample data",
   });
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState(defaultFilters);
-  const [sortMode, setSortMode] = useState("source");
-  const [selectedId, setSelectedId] = useState(sampleSemanticCards[0]?.id);
-  const [activeTab, setActiveTab] = useState("Overview");
-  const [designMode, setDesignMode] = useState("ancient");
-  const [cardEdits, setCardEdits] = useState({});
+  const [query, setQuery] = useState(scene?.view?.query || "");
+  const [filters, setFilters] = useState(scene?.view?.filters || defaultFilters);
+  const [sortMode, setSortMode] = useState(scene?.view?.sortMode || "source");
+  const [selectedId, setSelectedId] = useState(scene?.view?.selectedId || scene?.ui.semanticCards[0]?.id || sampleSemanticCards[0]?.id);
+  const [activeTab, setActiveTab] = useState(scene?.view?.activeTab || "Overview");
+  const [designMode, setDesignMode] = useState(scene?.view?.designMode || "ancient");
+  const [cardEdits, setCardEdits] = useState(scene?.edits || {});
   const semanticCards = useMemo(() => uiData.semanticCards.map((card) => {
     const edit = cardEdits[card.id];
     return edit ? {
@@ -122,26 +130,64 @@ export function SemanticFlatView() {
     );
   }, [selectedId, semanticCards, visibleCards]);
 
-  async function analyzeFile(file) {
+  useEffect(() => {
+    if (!scene) return;
+    const updated = {
+      ...scene,
+      edits: cardEdits,
+      view: { query, filters, sortMode, selectedId, activeTab, designMode },
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      saveScene(updated);
+      setStorageNotice("");
+      setSavedScenes(listScenes());
+    } catch {
+      setStorageNotice("Browser storage is unavailable or full. Export the scene as JSON to keep it.");
+    }
+  }, [scene, cardEdits, query, filters, sortMode, selectedId, activeTab, designMode]);
+
+  function openScene(nextScene, message) {
+    setScene(nextScene);
+    setCardEdits(nextScene.edits || {});
+    setQuery(nextScene.view?.query || "");
+    setFilters(nextScene.view?.filters || defaultFilters);
+    setSortMode(nextScene.view?.sortMode || "source");
+    setSelectedId(nextScene.view?.selectedId || nextScene.ui.semanticCards[0]?.id);
+    setActiveTab(nextScene.view?.activeTab || "Overview");
+    setDesignMode(nextScene.view?.designMode || "ancient");
+    setAnalysisStatus({ state: "saved", message });
+  }
+
+  async function analyzeFile(file, force = false) {
     setAnalysisStatus({
       state: "loading",
       message: `Analyzing ${file.name}`,
     });
 
     try {
-      const analysis = await analyzePythonFile(file);
-      const nextCards = analysis.ui.semanticCards;
-      setUiData({
-        semanticCards: nextCards,
-        filterOptions: analysis.ui.filterOptions,
-        phaseSymbols: analysis.ui.phaseSymbols || {},
-        sourceName: analysis.source.displayName,
-      });
-      setCardEdits({});
-      setFilters(defaultFilters);
-      setQuery("");
-      setSelectedId(nextCards[0]?.id);
-      setActiveTab("Overview");
+      const source = await file.text();
+      const contentHash = await hashSource(source);
+      const cached = force ? null : loadScene(sceneKey({ contentHash, displayName: file.name }));
+      setCurrentFile(file);
+      if (cached) {
+        openScene(cached, `${file.name} · saved analysis`);
+        return;
+      }
+      const analysis = await analyzePythonFile(file, source);
+      if (analysis.source.contentHash !== contentHash) {
+        throw new Error("Source changed during analysis. Please try again.");
+      }
+      const nextScene = {
+        type: "semantic_observatory_scene",
+        version: 1,
+        source: analysis.source,
+        ui: analysis.ui,
+        edits: {},
+        view: { selectedId: analysis.ui.semanticCards[0]?.id },
+        savedAt: new Date().toISOString(),
+      };
+      openScene(nextScene, `${analysis.source.displayName} · ${analysis.ui.stats.cards} cards`);
       setAnalysisStatus({
         state: "ready",
         message: `${analysis.source.displayName} · ${analysis.ui.stats.cards} cards`,
@@ -152,6 +198,42 @@ export function SemanticFlatView() {
         message: error instanceof Error ? error.message : "Semantic analysis failed.",
       });
     }
+  }
+
+  function openSavedScene(key) {
+    const saved = loadScene(key);
+    if (!saved) {
+      setAnalysisStatus({ state: "error", message: "Saved scene could not be opened." });
+      return;
+    }
+    setCurrentFile(null);
+    openScene(saved, `${saved.source.displayName} · saved analysis`);
+  }
+
+  async function importScene(file) {
+    try {
+      if (file.size > 10_000_000) throw new Error("Scene file is too large.");
+      const imported = parseScene(await file.text());
+      setCurrentFile(null);
+      openScene(imported, `${imported.source.displayName} · imported scene`);
+    } catch (error) {
+      setAnalysisStatus({ state: "error", message: error.message || "Could not import scene." });
+    }
+  }
+
+  function exportScene() {
+    if (!scene) return;
+    const snapshot = {
+      ...scene,
+      edits: cardEdits,
+      view: { query, filters, sortMode, selectedId, activeTab, designMode },
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${scene.source.displayName.replace(/[^\w.-]+/g, "_")}.observatory.json`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   function updateFilter(key, value) {
@@ -178,6 +260,14 @@ export function SemanticFlatView() {
         sortOptions={sortOptions}
         onDesignModeChange={setDesignMode}
         onFileAnalyze={analyzeFile}
+        onReanalyze={() => currentFile && analyzeFile(currentFile, true)}
+        canReanalyze={Boolean(currentFile)}
+        savedScenes={savedScenes}
+        onOpenSavedScene={openSavedScene}
+        onImportScene={importScene}
+        onExportScene={exportScene}
+        canExport={Boolean(scene)}
+        storageNotice={storageNotice}
         onFilterChange={updateFilter}
         onQueryChange={setQuery}
         onSortModeChange={setSortMode}

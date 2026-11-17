@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test src/data/sceneStore.test.js",
     "api": "python3 server.py",
     "dev": "vite --host 127.0.0.1",
     "dev:all": "python3 dev.py",

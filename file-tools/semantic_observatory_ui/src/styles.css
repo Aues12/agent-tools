@@ -177,6 +177,40 @@ button {
   margin-bottom: 12px;
 }
 
+.scene-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.scene-actions button {
+  min-height: 34px;
+  padding: 6px 8px;
+  color: #2f6f66;
+  background: #eef8f4;
+  border: 1px solid #b9d5cd;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scene-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.scene-import {
+  margin-bottom: 12px;
+}
+
+.storage-notice {
+  margin: 8px 0 12px;
+  color: #9a4b25;
+  font-size: 12px;
+}
+
 .analysis-status {
   min-width: 0;
   display: grid;

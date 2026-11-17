@@ -8,6 +8,14 @@ export function IndexPanel({
   sortOptions,
   onDesignModeChange,
   onFileAnalyze,
+  onReanalyze,
+  canReanalyze,
+  savedScenes,
+  onOpenSavedScene,
+  onImportScene,
+  onExportScene,
+  canExport,
+  storageNotice,
   onFilterChange,
   onQueryChange,
   onSortModeChange,
@@ -52,6 +60,33 @@ export function IndexPanel({
           }}
         />
       </label>
+
+      <div className="scene-actions">
+        <button type="button" onClick={onReanalyze} disabled={!canReanalyze}>Analyze again</button>
+        <button type="button" onClick={onExportScene} disabled={!canExport}>Export scene</button>
+      </div>
+
+      <label className="upload-field scene-import">
+        <span>Open scene JSON</span>
+        <input
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) onImportScene(file);
+            event.target.value = "";
+          }}
+        />
+      </label>
+
+      {savedScenes.length > 0 && <label className="select-field">
+        <span>Saved scenes</span>
+        <select value="" onChange={(event) => onOpenSavedScene(event.target.value)}>
+          <option value="" disabled>Choose a scene</option>
+          {savedScenes.map((saved) => <option key={saved.key} value={saved.key}>{saved.name} · {saved.hash.slice(0, 8)}</option>)}
+        </select>
+      </label>}
+      {storageNotice && <p className="storage-notice" role="status">{storageNotice}</p>}
 
       <div className={`analysis-status analysis-status--${status.state}`}>
         <span>{sourceName}</span>
