@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import importlib.util
 import json
-import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -16,7 +16,7 @@ from typing import Any
 
 _TOOL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOL_DIR.parents[1]
-_OPERATIONS = {"analyze_source", "analyze_file", "adapt_for_ui"}
+_OPERATIONS = {"analyze_source", "analyze_file", "adapt_for_ui", "attach_recognition"}
 
 PHASE_SYMBOLS = {
     "Discovery": "🜁",
@@ -80,11 +80,6 @@ _semantic_cpg = _load_module(
     "semantic_observatory_pipeline_semantic_cpg",
     _TOOL_DIR.parent / "semantic_cpg" / "tool.py",
 )
-_recognition = _load_module(
-    "semantic_observatory_pipeline_recognition", _TOOL_DIR / "recognition.py"
-)
-
-
 def analyze_source(
     source: str,
     path: str | None = None,
@@ -140,7 +135,6 @@ def adapt_for_ui(
     semantic_cards: Mapping[str, Any],
     data_flow_graph: Mapping[str, Any] | None = None,
     display_path: str | None = None,
-    recognition: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Adapt semantic cards and optional DFG output to Flat View UI data."""
     if not isinstance(semantic_cards, Mapping):
@@ -165,7 +159,6 @@ def adapt_for_ui(
             ),
             dfg_index,
             display_path=display_path,
-            recognized=(recognition or {}).get(card.get("id")),
         )
         for card in source_cards
     ]
@@ -181,6 +174,86 @@ def adapt_for_ui(
             "dfgFunctions": len(_list(dfg.get("functions"))),
         },
     }
+
+
+def attach_recognition(
+    analysis: Mapping[str, Any], recognition: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Attach agent-authored function interpretations without changing observations."""
+    if not isinstance(analysis, Mapping) or analysis.get("type") != "semantic_observatory_analysis":
+        raise ValueError("analysis must be a semantic_observatory_analysis result")
+    source = analysis.get("source")
+    ui = analysis.get("ui")
+    if (
+        not isinstance(source, Mapping)
+        or not isinstance(ui, Mapping)
+        or not isinstance(analysis.get("artifacts"), Mapping)
+        or not isinstance(ui.get("filterOptions"), Mapping)
+    ):
+        raise ValueError("analysis must contain source, artifacts, and ui records")
+    content_hash = source.get("contentHash")
+    if not isinstance(content_hash, str) or len(content_hash) != 64 or any(
+        character not in "0123456789abcdef" for character in content_hash
+    ):
+        raise ValueError("analysis.source.contentHash must be a SHA-256 hex digest")
+    cards = ui.get("semanticCards")
+    if not isinstance(cards, list) or any(
+        not isinstance(card, Mapping) or not isinstance(card.get("id"), str)
+        for card in cards
+    ):
+        raise ValueError("analysis.ui.semanticCards must contain identified cards")
+    if "recognition" in analysis or any(
+        card.get("recognition") and (
+            not isinstance(card["recognition"], Mapping)
+            or card["recognition"].get("method") != "name_heuristic"
+        )
+        for card in cards
+    ):
+        raise ValueError("attach_recognition requires an unannotated analysis")
+    if not isinstance(recognition, Mapping):
+        raise TypeError("recognition must be an object")
+    if recognition.get("sourceHash") != source.get("contentHash"):
+        raise ValueError("recognition.sourceHash must match analysis.source.contentHash")
+    functions = recognition.get("functions")
+    if not isinstance(functions, Mapping):
+        raise ValueError("recognition.functions must be an object")
+    function_ids = {
+        card.get("id") for card in cards
+        if isinstance(card, Mapping) and card.get("kind") == "function"
+    }
+    for card_id, record in functions.items():
+        if card_id not in function_ids:
+            raise ValueError(f"unknown function card: {card_id}")
+        if not isinstance(record, Mapping):
+            raise ValueError(f"recognition for {card_id} must be an object")
+        for field in ("role", "description", "basis"):
+            value = record.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"recognition for {card_id} requires {field}")
+
+    result = copy.deepcopy(analysis)
+    result["recognition"] = {
+        "sourceHash": source["contentHash"],
+        "functions": {
+            card_id: {field: functions[card_id][field].strip() for field in ("role", "description", "basis")}
+            for card_id in functions
+        },
+    }
+    for card in result["ui"]["semanticCards"]:
+        record = result["recognition"]["functions"].get(card["id"])
+        if record is None:
+            continue
+        card["role"] = record["role"]
+        card["phase"] = None
+        card["inferredDescription"] = record["description"]
+        card["summary"] = record["description"]
+        card["recognition"] = {
+            "method": "agent",
+            "role": record["role"],
+            "basis": record["basis"],
+        }
+    result["ui"]["filterOptions"] = _filter_options(result["ui"]["semanticCards"])
+    return result
 
 
 def run(input_data: dict[str, Any]) -> dict[str, Any]:
@@ -211,6 +284,9 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 display_path=params.get("display_path"),
             )
             message = "Adapted semantic artifacts for Semantic Observatory UI"
+        elif operation == "attach_recognition":
+            result = attach_recognition(params["analysis"], params["recognition"])
+            message = "Attached function recognition to Semantic Observatory analysis"
         else:
             raise ValueError(f"unknown operation: {operation}")
 
@@ -254,31 +330,12 @@ def _analysis_payload(
     dfg: Mapping[str, Any],
     cpg: Mapping[str, Any],
 ) -> dict[str, Any]:
-    recognized = {}
-    recognition_errors = set()
-    if _recognition.configured():
-        relation_index = _relations_by_source(cards.get("relations", []))
-        for card in _list(cards.get("cards")):
-            if not isinstance(card, Mapping) or card.get("kind") != "function":
-                continue
-            card_id = card.get("id")
-            if not isinstance(card_id, str):
-                continue
-            try:
-                recognized[card_id] = _recognition.recognize(
-                    card, source_text, relation_index.get(card_id, [])
-                )
-            except (OSError, ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError):
-                # A model failure must not discard the deterministic observations.
-                recognition_errors.add(card_id)
-    ui = adapt_for_ui(cards, dfg, display_path=display_path, recognition=recognized)
+    ui = adapt_for_ui(cards, dfg, display_path=display_path)
     raw_docstrings = _raw_docstrings(source_text)
     for card in ui["semanticCards"]:
         raw_description = raw_docstrings.get((card["kind"], card["source"]["line"]))
         if raw_description is not None:
             card["sourceDescription"] = raw_description
-        if card["id"] in recognition_errors:
-            card["recognition"]["method"] = "model_unavailable"
     display_name = (
         display_path or Path(str(tree.get("path") or source_name or "uploaded.py")).name
     )
@@ -320,11 +377,10 @@ def _adapt_card(
     relations: list[Mapping[str, Any]],
     dfg_index: dict[str, Mapping[str, Any]],
     display_path: str | None = None,
-    recognized: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     classification = _classify_card(card)
-    role = recognized["role"] if recognized else classification["role"]["value"]
-    phase = None if recognized else classification["phase"]["value"]
+    role = classification["role"]["value"]
+    phase = classification["phase"]["value"]
     trace = card.get("trace") if isinstance(card.get("trace"), Mapping) else {}
     detail = card.get("detail") if isinstance(card.get("detail"), Mapping) else {}
     source_description = detail.get("docstring") if isinstance(detail.get("docstring"), str) else None
@@ -345,17 +401,16 @@ def _adapt_card(
         "name": _string(card.get("title"), qualified_name.rsplit(".", 1)[-1]),
         "depth": _int(card.get("depth"), _int(card.get("level"), 0)),
         "level": _int(card.get("level"), 0),
-        "summary": recognized["description"] if recognized else _summary(card),
+        "summary": _summary(card),
         "sourceDescription": source_description,
-        "inferredDescription": recognized["description"] if recognized else None,
+        "inferredDescription": None,
         "role": role,
         "phase": phase,
         "classification": classification,
         "recognition": {
-            "method": "model" if recognized else "name_heuristic",
+            "method": "name_heuristic",
             "role": role,
-            "basis": recognized["basis"] if recognized else _role_basis(classification),
-            "model": os.environ.get("SEMANTIC_RECOGNITION_MODEL") if recognized else None,
+            "basis": _role_basis(classification),
         },
         "module": _module_name(card, path),
         "source": {
@@ -644,6 +699,10 @@ def _parse_request(input_data: Any) -> tuple[str, dict[str, Any]]:
         raise ValueError("analyze_file requires path")
     if operation == "adapt_for_ui" and "semantic_cards" not in params:
         raise ValueError("adapt_for_ui requires semantic_cards")
+    if operation == "attach_recognition" and (
+        "analysis" not in params or "recognition" not in params
+    ):
+        raise ValueError("attach_recognition requires analysis and recognition")
     return operation, params
 
 

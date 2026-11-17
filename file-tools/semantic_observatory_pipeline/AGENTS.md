@@ -20,6 +20,9 @@ semantic_dfg
     ↓
 semantic_cpg
     ↓
+Semantic Observatory analysis JSON
+    + externally authored function interpretations
+    ↓
 Semantic Observatory UI data
 ```
 
@@ -34,7 +37,7 @@ It should:
 * build local function-level DFGs
 * build a provenance-preserving Semantic CPG for projection layers
 * adapt generated artifacts into the Flat View card shape
-* optionally request model-backed function role and description recognition
+* attach externally authored function interpretations to an existing analysis
 
 It should not:
 
@@ -42,14 +45,15 @@ It should not:
 * mutate source files
 * write artifacts unless a future operation explicitly documents that behavior
 * perform repository-wide analysis
+* call a model or other network service
 
 ## UI Adapter Principle
 
 The UI adapter may derive presentation metadata such as `role` and `phase`.
 
-Derived metadata is not semantic truth. Model recognition is an optional
-interpretation layered over canonical artifacts; a failed request falls back
-to the existing display heuristic.
+Derived metadata is not semantic truth. `attach_recognition` accepts agent
+interpretations as data, validates their source hash and card IDs, and leaves
+canonical artifacts unchanged. The tool does not generate interpretations.
 
 Canonical semantic artifacts remain:
 

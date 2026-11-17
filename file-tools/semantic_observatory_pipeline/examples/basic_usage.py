@@ -25,3 +25,19 @@ if __name__ == "__main__":
     print(analysis["source"])
     for card in analysis["ui"]["semanticCards"]:
         print(card["title"], card["classification"])
+
+    function_id = next(
+        card["id"] for card in analysis["ui"]["semanticCards"]
+        if card["kind"] == "function"
+    )
+    annotated = tool.attach_recognition(analysis, {
+        "sourceHash": analysis["source"]["contentHash"],
+        "functions": {
+            function_id: {
+                "role": "Calculator",
+                "description": "Calculates a total from price and quantity.",
+                "basis": "The return value is the product of the two arguments.",
+            }
+        },
+    })
+    print(annotated["recognition"])

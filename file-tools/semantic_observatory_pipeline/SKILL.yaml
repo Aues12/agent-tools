@@ -1,9 +1,9 @@
 name: semantic_observatory_pipeline
 type: tool
 capability: semantic_code_observation
-purpose: Run semantic analyses and return CPG-aware artifacts, source fingerprints, and UI cards with optional model-backed function recognition.
+purpose: Run semantic analyses and attach externally authored function recognition to saved JSON results.
 status: experimental
-deterministic: false
+deterministic: true
 interfaces:
   - name: stdin_json
     entrypoint: semantic_observatory_pipeline.py
@@ -14,6 +14,7 @@ interfaces:
       - analyze_source
       - analyze_file
       - adapt_for_ui
+      - attach_recognition
       - run
 operations:
   - name: analyze_source
@@ -66,6 +67,7 @@ operations:
       description: Semantic Observatory analysis payload with semantic_ast, semantic_cards, data_flow_graph, semantic_cpg, and UI data for a Python file.
   - name: adapt_for_ui
     available_via:
+      - stdin_json
       - python_api
     params:
       semantic_cards:
@@ -77,12 +79,26 @@ operations:
     returns:
       type: object
       description: Flat View compatible UI data.
+  - name: attach_recognition
+    available_via:
+      - stdin_json
+      - python_api
+    params:
+      analysis:
+        type: object
+        required: true
+      recognition:
+        type: object
+        required: true
+    returns:
+      type: object
+      description: A copy of the analysis with source-matched agent interpretations in a separate recognition record and projected UI cards.
 side_effects:
   reads:
     - analyze_source reads provided source text only.
     - analyze_file reads the provided Python file path.
     - adapt_for_ui reads provided artifact objects only.
-    - When SEMANTIC_RECOGNITION_URL and SEMANTIC_RECOGNITION_MODEL are set, analyze_source and analyze_file send function source and context to the configured model endpoint.
+    - attach_recognition reads provided analysis and interpretation objects only.
   writes: []
 line_numbers:
   base: 1

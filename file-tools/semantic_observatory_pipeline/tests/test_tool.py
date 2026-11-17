@@ -1,13 +1,9 @@
 import copy
 import ast
 import hashlib
-import json
-import os
 import tempfile
 import importlib.util
 import unittest
-from io import BytesIO
-from unittest.mock import patch
 from pathlib import Path
 
 
@@ -21,42 +17,23 @@ spec.loader.exec_module(tool)
 
 
 class SemanticObservatoryPipelineTests(unittest.TestCase):
-    def test_model_request_uses_function_source_and_parses_result(self):
-        model_response = {"choices": [{"message": {"content": json.dumps({
-            "role": "Resolver",
-            "description": "Resolves the requested value.",
-            "basis": "The return statement selects the value.",
-        })}}]}
-        card = {"title": "mystery", "trace": {"line": 1, "end_line": 2},
-                "detail": {"args": ["value"], "docstring": "Original."}}
-        with patch.dict(os.environ, {
-            "SEMANTIC_RECOGNITION_URL": "http://127.0.0.1:9999/v1/chat/completions",
-            "SEMANTIC_RECOGNITION_MODEL": "local-model",
-        }), patch.object(tool._recognition, "urlopen", return_value=BytesIO(
-            json.dumps(model_response).encode("utf-8")
-        )) as request:
-            result = tool._recognition.recognize(card, "def mystery(value):\n    return value\n", [])
-        self.assertEqual(result["role"], "Resolver")
-        sent = json.loads(request.call_args.args[0].data)
-        self.assertIn("return value", sent["messages"][1]["content"])
-        self.assertEqual(sent["model"], "local-model")
-
-    def test_model_recognition_keeps_source_description_and_skips_symbolic_phase(self):
+    def test_attach_recognition_keeps_observations_and_source_description(self):
         source = '''def mystery(value):
     """Original source explanation.\n\n    Keep this line too.
     """
     return value * 2
 '''
-        with patch.object(tool._recognition, "configured", return_value=True), patch.object(
-            tool._recognition,
-            "recognize",
-            return_value={
+        analysis = tool.analyze_source(source, path="sample.py")
+        before = copy.deepcopy(analysis)
+        result = tool.attach_recognition(analysis, {
+            "sourceHash": analysis["source"]["contentHash"],
+            "functions": {"function:sample.mystery": {
                 "role": "Transformer",
                 "description": "Doubles the supplied value.",
                 "basis": "The return expression multiplies value by two.",
-            },
-        ):
-            result = tool.analyze_source(source, path="sample.py")
+            }},
+        })
+        self.assertEqual(analysis, before)
         card = next(c for c in result["ui"]["semanticCards"] if c["kind"] == "function")
         self.assertEqual(card["name"], "mystery")
         self.assertEqual(card["role"], "Transformer")
@@ -68,16 +45,26 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
         )
         self.assertEqual(card["recognition"]["basis"], "The return expression multiplies value by two.")
         self.assertNotIn("recognition", result["artifacts"]["semantic_cards"]["cards"][0])
+        self.assertEqual(result["recognition"]["functions"][card["id"]]["role"], "Transformer")
 
-    def test_model_failure_falls_back_without_losing_observations(self):
-        with patch.object(tool._recognition, "configured", return_value=True), patch.object(
-            tool._recognition, "recognize", side_effect=ValueError("bad model output")
-        ):
-            result = tool.analyze_source("def parse_value(value):\n    return value\n")
-        card = next(c for c in result["ui"]["semanticCards"] if c["kind"] == "function")
-        self.assertEqual(card["role"], "Parser")
-        self.assertEqual(card["recognition"]["method"], "model_unavailable")
-        self.assertIsNone(card["inferredDescription"])
+    def test_attach_recognition_rejects_wrong_source_or_card(self):
+        analysis = tool.analyze_source("def parse_value(value):\n    return value\n")
+        before = copy.deepcopy(analysis)
+        with self.assertRaisesRegex(ValueError, "sourceHash"):
+            tool.attach_recognition(analysis, {"sourceHash": "wrong", "functions": {}})
+        with self.assertRaisesRegex(ValueError, "unknown function card"):
+            tool.attach_recognition(analysis, {
+                "sourceHash": analysis["source"]["contentHash"],
+                "functions": {"missing": {"role": "Parser", "description": "Parses.", "basis": "Code."}},
+            })
+        response = tool.run({"operation": "attach_recognition", "params": {
+            "analysis": analysis,
+            "recognition": {"sourceHash": analysis["source"]["contentHash"], "functions": {
+                "function:uploaded.parse_value": {"role": "Parser", "description": "", "basis": "Code."}
+            }},
+        }})
+        self.assertFalse(response["success"])
+        self.assertEqual(analysis, before)
 
     def test_analyze_source_returns_artifacts_and_ui_cards(self):
         source = """\

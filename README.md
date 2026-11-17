@@ -74,7 +74,7 @@ called through `semantic_ast`; the manuscript tools share the
 | [semantic_cfg](file-tools/semantic_cfg/README.md) | Builds local control-flow graphs. |
 | [semantic_dfg](file-tools/semantic_dfg/README.md) | Builds local data-flow graphs. |
 | [semantic_cpg](file-tools/semantic_cpg/README.md) | Merges AST, control, data, and call graphs. |
-| [semantic_observatory_pipeline](file-tools/semantic_observatory_pipeline/README.md) | Prepares analysis artifacts and UI data, with optional model-backed function recognition. |
+| [semantic_observatory_pipeline](file-tools/semantic_observatory_pipeline/README.md) | Prepares Python analysis JSON and attaches agent-authored interpretations. |
 | [contract_validator](meta-tools/contract_validator/README.md) | Statically checks a tool's local contract and examples. |
 | [registry_sync](meta-tools/registry_sync/README.md) | Checks and updates tool discovery metadata with a reviewed plan. |
 | [repo_sync](meta-tools/repo_sync/README.md) | Plans and applies a one-way copy of selected shared files between local workspaces. |
@@ -114,6 +114,8 @@ The graph viewer and the ISBN package's Python 3.9 baseline have separate CI job
   [semantic cards](file-tools/semantic_cards/README.md), and the distinct
   [CFG](file-tools/semantic_cfg/README.md), [DFG](file-tools/semantic_dfg/README.md),
   and [CPG](file-tools/semantic_cpg/README.md) analyses. The
+  [Semantic Observatory UI](file-tools/semantic_observatory_ui/README.md) lets
+  you explore saved analysis JSON. The
   [semantic graph viewer](visual-tools/semantic_graph_viewer/README.md) opens
   v0.1.0 graphs from [semantic_graph](file-tools/semantic_graph/README.md).
 - **Turn research into a graph:** Follow the experimental

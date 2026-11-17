@@ -42,7 +42,7 @@ export function SemanticCard({ card, phaseSymbols = {} }) {
       <p className="semantic-card__summary">{card.userCorrection?.description || card.inferredDescription || card.summary || "No description available."}</p>
 
       <div className="semantic-card__chips" aria-label="Semantic tags">
-        <span className="semantic-card__chip">{card.userCorrection ? "Edited role" : card.recognition?.method === "model" ? "AI role" : "Suggested role"} / {card.role}</span>
+        <span className="semantic-card__chip">{card.userCorrection ? "Saved role" : card.recognition?.method === "agent" ? "Agent role" : card.recognition?.method === "model" ? "Earlier model role" : "Rule-based role"} / {card.role}</span>
         {card.phase && <span className="semantic-card__chip">Phase / {card.phase}</span>}
       </div>
 
