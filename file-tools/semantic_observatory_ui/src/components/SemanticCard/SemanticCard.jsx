@@ -1,5 +1,4 @@
 import "./SemanticCard.css";
-import { phaseSymbols } from "../../data/semanticCard.js";
 
 function titleCase(value) {
   return value.charAt(0).toUpperCase() + value.slice(1);
@@ -9,8 +8,8 @@ function lineRange(source) {
   return `${source.line}-${source.endLine}`;
 }
 
-export function SemanticCard({ card }) {
-  const phaseSymbol = phaseSymbols[card.phase] ?? "?";
+export function SemanticCard({ card, phaseSymbols = {} }) {
+  const phaseSymbol = card.phase ? phaseSymbols[card.phase] : null;
 
   return (
     <article className="semantic-card" aria-labelledby={`${card.id}-title`}>
@@ -29,23 +28,22 @@ export function SemanticCard({ card }) {
           </p>
         </div>
 
-        <button
+        {phaseSymbol && <span
           className="semantic-card__action"
-          type="button"
           aria-label={`${card.phase} phase symbol`}
           title={`${card.phase} · ${phaseSymbol}`}
         >
           <span className="semantic-card__action-symbol" aria-hidden="true">
             {phaseSymbol}
           </span>
-        </button>
+        </span>}
       </div>
 
-      <p className="semantic-card__summary">{card.summary}</p>
+      <p className="semantic-card__summary">{card.userCorrection?.description || card.inferredDescription || card.summary || "No description available."}</p>
 
       <div className="semantic-card__chips" aria-label="Semantic tags">
-        <span className="semantic-card__chip">Role / {card.role}</span>
-        <span className="semantic-card__chip">Phase / {card.phase}</span>
+        <span className="semantic-card__chip">{card.userCorrection ? "Edited role" : card.recognition?.method === "model" ? "AI role" : "Suggested role"} / {card.role}</span>
+        {card.phase && <span className="semantic-card__chip">Phase / {card.phase}</span>}
       </div>
 
       <footer className="semantic-card__trace">{card.source.displayPath}</footer>

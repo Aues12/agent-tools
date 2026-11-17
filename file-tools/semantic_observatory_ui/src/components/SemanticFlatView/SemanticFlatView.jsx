@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { analyzePythonFile } from "../../api/analyzePythonFile.js";
 import {
   filterOptions as sampleFilterOptions,
+  phaseSymbols as samplePhaseSymbols,
   semanticCards as sampleSemanticCards,
 } from "../../data/semanticCard.js";
 import { CardDetailPanel } from "./panels/CardDetailPanel.jsx";
@@ -46,7 +47,10 @@ function matchesQuery(card, query) {
     card.phase,
     card.module,
     card.summary,
-    card.source.displayPath,
+    card.sourceDescription,
+    card.inferredDescription,
+    card.userCorrection?.description,
+    card.source?.displayPath,
   ]
     .join(" ")
     .toLowerCase()
@@ -74,6 +78,7 @@ export function SemanticFlatView() {
   const [uiData, setUiData] = useState({
     semanticCards: sampleSemanticCards,
     filterOptions: sampleFilterOptions,
+    phaseSymbols: samplePhaseSymbols,
     sourceName: "Sample data",
   });
   const [analysisStatus, setAnalysisStatus] = useState({
@@ -86,8 +91,21 @@ export function SemanticFlatView() {
   const [selectedId, setSelectedId] = useState(sampleSemanticCards[0]?.id);
   const [activeTab, setActiveTab] = useState("Overview");
   const [designMode, setDesignMode] = useState("ancient");
-  const semanticCards = uiData.semanticCards;
-  const filterOptions = uiData.filterOptions;
+  const [cardEdits, setCardEdits] = useState({});
+  const semanticCards = useMemo(() => uiData.semanticCards.map((card) => {
+    const edit = cardEdits[card.id];
+    return edit ? {
+      ...card,
+      role: edit.role,
+      phase: null,
+      userCorrection: edit,
+    } : card;
+  }), [cardEdits, uiData.semanticCards]);
+  const filterOptions = useMemo(() => ({
+    ...uiData.filterOptions,
+    role: ["all", ...new Set(semanticCards.map((card) => card.role).filter(Boolean))].sort((a, b) => a === "all" ? -1 : b === "all" ? 1 : a.localeCompare(b)),
+    phase: ["all", ...new Set(semanticCards.map((card) => card.phase).filter(Boolean))],
+  }), [semanticCards, uiData.filterOptions]);
 
   const visibleCards = useMemo(() => {
     const filteredCards = semanticCards.filter((card) => {
@@ -116,8 +134,10 @@ export function SemanticFlatView() {
       setUiData({
         semanticCards: nextCards,
         filterOptions: analysis.ui.filterOptions,
+        phaseSymbols: analysis.ui.phaseSymbols || {},
         sourceName: analysis.source.displayName,
       });
+      setCardEdits({});
       setFilters(defaultFilters);
       setQuery("");
       setSelectedId(nextCards[0]?.id);
@@ -170,7 +190,7 @@ export function SemanticFlatView() {
         totalCount={semanticCards.length}
         onSelectCard={selectCard}
       />
-      <CardViewPanel card={selectedCard} />
+      <CardViewPanel card={selectedCard} phaseSymbols={uiData.phaseSymbols} />
       <CardDetailPanel
         activeTab={activeTab}
         card={selectedCard}
@@ -178,6 +198,13 @@ export function SemanticFlatView() {
         tabs={tabs}
         onSelectCard={selectCard}
         onTabChange={setActiveTab}
+        isEdited={Boolean(cardEdits[selectedCard?.id])}
+        onSaveCorrection={(id, edit) => setCardEdits((current) => ({ ...current, [id]: edit }))}
+        onResetCorrection={(id) => setCardEdits((current) => {
+          const next = { ...current };
+          delete next[id];
+          return next;
+        })}
       />
     </main>
   );

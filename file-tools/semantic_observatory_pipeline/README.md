@@ -64,6 +64,33 @@ cards and control-flow block cards such as `if`, `try`, and `except_handler`.
 
 Flat View `role` and `phase` values are currently deterministic UI metadata.
 
+When `SEMANTIC_RECOGNITION_URL` and `SEMANTIC_RECOGNITION_MODEL` are set, the
+pipeline asks the configured chat-completions endpoint to recognize each
+function's primary role and produce a short description and basis. The request
+contains the function source span, arguments, return annotation, docstring, and
+card relations. `SEMANTIC_RECOGNITION_API_KEY` is optional. For example, a local
+compatible endpoint can be configured with:
+
+```bash
+export SEMANTIC_RECOGNITION_URL=http://127.0.0.1:11434/v1/chat/completions
+export SEMANTIC_RECOGNITION_MODEL=your-installed-model
+```
+
+The URL is the full endpoint, not a base URL. Source text is sent to that
+endpoint only when both variables are configured. Each function uses one
+request with a 20-second timeout; a failed or invalid response falls back to
+the deterministic label. Model-recognized function roles have no automatically
+assigned symbolic phase.
+
+Each UI card now includes `name`, `sourceDescription` (the original full
+docstring, if present), `inferredDescription` (model output, if present), and
+`recognition` (`method`, `role`, `basis`, `model`). `summary` remains a
+presentation preview. The canonical artifacts are unchanged. The UI displays
+the suggestion's origin and a brief basis; source location remains in Trace.
+The UI also lets a user override a role and description for the current
+browser session. This leaves the source docstring, model output, and canonical
+artifacts intact; a new analysis clears the override.
+
 `role` is inferred from card kind and simple title keywords such as `parse`,
 `build`, `validate`, `render`, and `run`.
 

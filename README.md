@@ -74,7 +74,7 @@ called through `semantic_ast`; the manuscript tools share the
 | [semantic_cfg](file-tools/semantic_cfg/README.md) | Builds local control-flow graphs. |
 | [semantic_dfg](file-tools/semantic_dfg/README.md) | Builds local data-flow graphs. |
 | [semantic_cpg](file-tools/semantic_cpg/README.md) | Merges AST, control, data, and call graphs. |
-| [semantic_observatory_pipeline](file-tools/semantic_observatory_pipeline/README.md) | Prepares analysis artifacts and UI data. |
+| [semantic_observatory_pipeline](file-tools/semantic_observatory_pipeline/README.md) | Prepares analysis artifacts and UI data, with optional model-backed function recognition. |
 | [contract_validator](meta-tools/contract_validator/README.md) | Statically checks a tool's local contract and examples. |
 | [registry_sync](meta-tools/registry_sync/README.md) | Checks and updates tool discovery metadata with a reviewed plan. |
 | [repo_sync](meta-tools/repo_sync/README.md) | Plans and applies a one-way copy of selected shared files between local workspaces. |

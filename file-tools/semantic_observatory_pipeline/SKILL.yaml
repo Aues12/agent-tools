@@ -1,9 +1,9 @@
 name: semantic_observatory_pipeline
 type: tool
 capability: semantic_code_observation
-purpose: Run semantic analyses and return CPG-aware artifacts, source fingerprints, and UI cards with explicit classification provenance.
+purpose: Run semantic analyses and return CPG-aware artifacts, source fingerprints, and UI cards with optional model-backed function recognition.
 status: experimental
-deterministic: true
+deterministic: false
 interfaces:
   - name: stdin_json
     entrypoint: semantic_observatory_pipeline.py
@@ -82,6 +82,7 @@ side_effects:
     - analyze_source reads provided source text only.
     - analyze_file reads the provided Python file path.
     - adapt_for_ui reads provided artifact objects only.
+    - When SEMANTIC_RECOGNITION_URL and SEMANTIC_RECOGNITION_MODEL are set, analyze_source and analyze_file send function source and context to the configured model endpoint.
   writes: []
 line_numbers:
   base: 1

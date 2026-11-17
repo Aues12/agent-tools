@@ -309,7 +309,7 @@
           ]
         }
       ],
-      "description": "Local code analysis with decoded-source fingerprints and provenance for heuristic UI role/phase labels."
+      "description": "Local code analysis with source fingerprints, heuristic UI labels, and optional model-backed function role recognition."
     },
     {
       "name": "ast_parsing",

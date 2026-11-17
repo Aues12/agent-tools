@@ -1,6 +1,6 @@
 import { SemanticCard } from "../../SemanticCard/SemanticCard.jsx";
 
-export function CardViewPanel({ card }) {
+export function CardViewPanel({ card, phaseSymbols }) {
   if (!card) {
     return (
       <section className="card-view-panel" aria-label="Open semantic card">
@@ -18,7 +18,7 @@ export function CardViewPanel({ card }) {
         <p className="eyebrow">Open Page</p>
         <span>{card.module}</span>
       </div>
-      <SemanticCard card={card} />
+      <SemanticCard card={card} phaseSymbols={phaseSymbols} />
     </section>
   );
 }

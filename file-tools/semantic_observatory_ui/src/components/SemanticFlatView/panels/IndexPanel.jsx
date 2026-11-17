@@ -83,7 +83,7 @@ export function IndexPanel({
       </label>
 
       <div className="filter-stack" aria-label="Filters">
-        {Object.entries(filterOptions).map(([key, values]) => (
+        {Object.entries(filterOptions).filter(([, values]) => values.length > 1).map(([key, values]) => (
           <label key={key} className="select-field">
             <span>{key}</span>
             <select

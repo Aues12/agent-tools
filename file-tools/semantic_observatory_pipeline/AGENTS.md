@@ -34,6 +34,7 @@ It should:
 * build local function-level DFGs
 * build a provenance-preserving Semantic CPG for projection layers
 * adapt generated artifacts into the Flat View card shape
+* optionally request model-backed function role and description recognition
 
 It should not:
 
@@ -46,7 +47,9 @@ It should not:
 
 The UI adapter may derive presentation metadata such as `role` and `phase`.
 
-Derived metadata is not semantic truth.
+Derived metadata is not semantic truth. Model recognition is an optional
+interpretation layered over canonical artifacts; a failed request falls back
+to the existing display heuristic.
 
 Canonical semantic artifacts remain:
 

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 function lineRange(source) {
   return `${source.line}-${source.endLine}`;
 }
@@ -16,7 +18,30 @@ export function CardDetailPanel({
   tabs,
   onSelectCard,
   onTabChange,
+  isEdited,
+  onSaveCorrection,
+  onResetCorrection,
 }) {
+  const [editing, setEditing] = useState(false);
+  const [roleDraft, setRoleDraft] = useState("");
+  const [descriptionDraft, setDescriptionDraft] = useState("");
+
+  useEffect(() => setEditing(false), [card?.id]);
+
+  function startEditing() {
+    setRoleDraft(card.role || "");
+    setDescriptionDraft(card.userCorrection?.description || card.inferredDescription || "");
+    setEditing(true);
+  }
+
+  function saveCorrection(event) {
+    event.preventDefault();
+    const role = roleDraft.trim();
+    if (!role) return;
+    onSaveCorrection(card.id, { role, description: descriptionDraft.trim() });
+    setEditing(false);
+  }
+
   if (!card) {
     return (
       <section className="detail-panel flat-panel" aria-label="Research notes">
@@ -62,10 +87,10 @@ export function CardDetailPanel({
               <dt>Role</dt>
               <dd>{card.role}</dd>
             </div>
-            <div>
+            {card.phase && <div>
               <dt>Phase</dt>
               <dd>{card.phase}</dd>
-            </div>
+            </div>}
             <div>
               <dt>Module</dt>
               <dd>{card.module}</dd>
@@ -79,6 +104,28 @@ export function CardDetailPanel({
               <dd>{card.level}</dd>
             </div>
           </dl>
+          <div className="description-stack">
+            {card.sourceDescription && <div><h3>Source description</h3><p>{card.sourceDescription}</p></div>}
+            {card.inferredDescription && <div><h3>AI description</h3><p>{card.inferredDescription}</p></div>}
+            {card.userCorrection && <div><h3>Your correction</h3><p>{card.userCorrection.role}{card.userCorrection.description ? ` — ${card.userCorrection.description}` : ""}</p></div>}
+            <div>
+              <h3>Suggested role basis</h3>
+              <p>{card.recognition?.basis || card.classification?.role?.basis || "Sample card"}</p>
+              <small>{card.recognition?.method === "model" ? `AI suggestion · ${card.recognition.model} · ${card.recognition.role}` : card.recognition?.method === "model_unavailable" ? "Model unavailable · rule-based suggestion" : card.recognition ? "Rule-based suggestion" : "Sample data"}</small>
+            </div>
+          </div>
+          {editing ? (
+            <form className="correction-form" onSubmit={saveCorrection}>
+              <label>Role<input value={roleDraft} onChange={(event) => setRoleDraft(event.target.value)} required maxLength={40} /></label>
+              <label>Description<textarea value={descriptionDraft} onChange={(event) => setDescriptionDraft(event.target.value)} rows={3} /></label>
+              <div><button type="submit">Apply for this session</button><button type="button" onClick={() => setEditing(false)}>Cancel</button></div>
+            </form>
+          ) : (
+            <div className="correction-actions">
+              <button type="button" onClick={startEditing}>Edit suggestion</button>
+              {isEdited && <button type="button" onClick={() => onResetCorrection(card.id)}>Reset</button>}
+            </div>
+          )}
         </div>
       )}
 

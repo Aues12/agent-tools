@@ -76,12 +76,12 @@ export function CardNameListPanel({ cards, selectedCard, totalCount, onSelectCar
             onClick={() => onSelectCard(card.id)}
           >
             <span className="card-name-row__seal" aria-hidden="true">
-              {card.phase.charAt(0)}
+              {(card.phase || card.role || "?").charAt(0)}
             </span>
             <span className="card-name-row__body">
               <span className="card-name-row__title">{card.title}</span>
               <span className="card-name-row__meta">
-                {card.role} · {card.phase}
+                {card.role}{card.phase ? ` · ${card.phase}` : ""}
               </span>
             </span>
           </button>

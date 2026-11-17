@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -78,6 +80,9 @@ _semantic_cpg = _load_module(
     "semantic_observatory_pipeline_semantic_cpg",
     _TOOL_DIR.parent / "semantic_cpg" / "tool.py",
 )
+_recognition = _load_module(
+    "semantic_observatory_pipeline_recognition", _TOOL_DIR / "recognition.py"
+)
 
 
 def analyze_source(
@@ -135,6 +140,7 @@ def adapt_for_ui(
     semantic_cards: Mapping[str, Any],
     data_flow_graph: Mapping[str, Any] | None = None,
     display_path: str | None = None,
+    recognition: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Adapt semantic cards and optional DFG output to Flat View UI data."""
     if not isinstance(semantic_cards, Mapping):
@@ -159,6 +165,7 @@ def adapt_for_ui(
             ),
             dfg_index,
             display_path=display_path,
+            recognized=(recognition or {}).get(card.get("id")),
         )
         for card in source_cards
     ]
@@ -247,7 +254,31 @@ def _analysis_payload(
     dfg: Mapping[str, Any],
     cpg: Mapping[str, Any],
 ) -> dict[str, Any]:
-    ui = adapt_for_ui(cards, dfg, display_path=display_path)
+    recognized = {}
+    recognition_errors = set()
+    if _recognition.configured():
+        relation_index = _relations_by_source(cards.get("relations", []))
+        for card in _list(cards.get("cards")):
+            if not isinstance(card, Mapping) or card.get("kind") != "function":
+                continue
+            card_id = card.get("id")
+            if not isinstance(card_id, str):
+                continue
+            try:
+                recognized[card_id] = _recognition.recognize(
+                    card, source_text, relation_index.get(card_id, [])
+                )
+            except (OSError, ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError):
+                # A model failure must not discard the deterministic observations.
+                recognition_errors.add(card_id)
+    ui = adapt_for_ui(cards, dfg, display_path=display_path, recognition=recognized)
+    raw_docstrings = _raw_docstrings(source_text)
+    for card in ui["semanticCards"]:
+        raw_description = raw_docstrings.get((card["kind"], card["source"]["line"]))
+        if raw_description is not None:
+            card["sourceDescription"] = raw_description
+        if card["id"] in recognition_errors:
+            card["recognition"]["method"] = "model_unavailable"
     display_name = (
         display_path or Path(str(tree.get("path") or source_name or "uploaded.py")).name
     )
@@ -289,11 +320,14 @@ def _adapt_card(
     relations: list[Mapping[str, Any]],
     dfg_index: dict[str, Mapping[str, Any]],
     display_path: str | None = None,
+    recognized: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     classification = _classify_card(card)
-    role = classification["role"]["value"]
-    phase = classification["phase"]["value"]
+    role = recognized["role"] if recognized else classification["role"]["value"]
+    phase = None if recognized else classification["phase"]["value"]
     trace = card.get("trace") if isinstance(card.get("trace"), Mapping) else {}
+    detail = card.get("detail") if isinstance(card.get("detail"), Mapping) else {}
+    source_description = detail.get("docstring") if isinstance(detail.get("docstring"), str) else None
     path = _string(trace.get("path"), "")
     qualified_name = _string(
         card.get("qualified_name"), _string(card.get("id"), "card")
@@ -308,12 +342,21 @@ def _adapt_card(
         "id": _string(card.get("id"), qualified_name),
         "kind": _string(card.get("kind"), "card"),
         "title": _string(card.get("title"), qualified_name.rsplit(".", 1)[-1]),
+        "name": _string(card.get("title"), qualified_name.rsplit(".", 1)[-1]),
         "depth": _int(card.get("depth"), _int(card.get("level"), 0)),
         "level": _int(card.get("level"), 0),
-        "summary": _summary(card),
+        "summary": recognized["description"] if recognized else _summary(card),
+        "sourceDescription": source_description,
+        "inferredDescription": recognized["description"] if recognized else None,
         "role": role,
         "phase": phase,
         "classification": classification,
+        "recognition": {
+            "method": "model" if recognized else "name_heuristic",
+            "role": role,
+            "basis": recognized["basis"] if recognized else _role_basis(classification),
+            "model": os.environ.get("SEMANTIC_RECOGNITION_MODEL") if recognized else None,
+        },
         "module": _module_name(card, path),
         "source": {
             "path": display_path or path,
@@ -441,9 +484,38 @@ def _summary(card: Mapping[str, Any]) -> str:
         value = detail.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip().splitlines()[0]
-    kind = _string(card.get("kind"), "card")
-    title = _string(card.get("title"), kind)
-    return f"{title} semantic {kind} card."
+    return ""
+
+
+def _role_basis(classification: Mapping[str, Any]) -> str:
+    """Turn the legacy classifier's hints into a readable, bounded basis."""
+    role = classification["role"]
+    title = role["evidence"]["title"]
+    if role["basis"] == "title_substring":
+        keywords = role["candidates"][0]["keywords"]
+        return f"Name '{title}' contains {', '.join(keywords)}."
+    if role["basis"] == "fallback":
+        return "No role keyword matched the name; this is a default label."
+    return f"Derived from card kind '{role['evidence']['kind']}'."
+
+
+def _raw_docstrings(source: str) -> dict[tuple[str, int], str]:
+    """Keep original docstring values separate from normalized AST descriptions."""
+    tree = ast.parse(source)
+    result = {}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            kind = "function"
+        elif isinstance(node, ast.ClassDef):
+            kind = "class"
+        elif isinstance(node, ast.Module):
+            kind = "module"
+        else:
+            continue
+        description = ast.get_docstring(node, clean=False)
+        if description is not None:
+            result[(kind, getattr(node, "lineno", 1))] = description
+    return result
 
 
 # Ordering preserves the existing adapter's first-match display behavior.
