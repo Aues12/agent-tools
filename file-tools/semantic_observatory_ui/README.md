@@ -3,7 +3,8 @@
 This is an optional viewer for saved [Semantic Observatory analysis JSON](../semantic_observatory_pipeline/README.md).
 It lets you search code cards and inspect relations, local data flow, source
 locations, and any agent-authored role explanations. The UI does not analyze
-Python, call a model, or save semantic data. The JSON file is the record.
+Python or call a model. The JSON file is the record; the browser also saves the
+current display and selections locally so a page reload restores them.
 
 ## Open an analysis
 
@@ -22,7 +23,8 @@ also reads earlier version 1 scene exports so saved work remains viewable.
 To produce a new JSON file, follow the [pipeline workflow](../semantic_observatory_pipeline/README.md#analyze-a-file).
 Codex can create function interpretations in a separate `recognition.json`
 file and use `attach_recognition` to produce `observatory.json`. Reopen that
-file to see the updated cards. No browser cache or local API server is needed.
+file to see the updated cards. The browser's local copy is only a convenience;
+keep the JSON file to reopen the analysis in another browser or computer.
 
 Run `npm test` for JSON loading checks and `npm run build` for the production
 build. The [local instructions](AGENTS.md) describe the viewer's boundaries.

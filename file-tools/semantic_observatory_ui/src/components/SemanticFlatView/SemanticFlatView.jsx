@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { parseAnalysisFile } from "../../data/analysisFile.js";
+import { readSavedView, saveView } from "../../data/viewStorage.js";
 import {
   filterOptions as sampleFilterOptions,
   phaseSymbols as samplePhaseSymbols,
@@ -22,6 +23,20 @@ const sortOptions = [
   { id: "title", label: "Title A-Z" },
 ];
 const defaultFilters = { kind: "all", role: "all", phase: "all", module: "all" };
+const sampleData = {
+  semanticCards: sampleSemanticCards,
+  filterOptions: sampleFilterOptions,
+  phaseSymbols: samplePhaseSymbols,
+  sourceName: "Sample data",
+};
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function matchesFilter(card, filters) {
   return Object.entries(filters).every(([key, value]) => value === "all" || card[key] === value);
@@ -49,19 +64,27 @@ function sortCards(cards, sortMode) {
 }
 
 export function SemanticFlatView() {
-  const [data, setData] = useState({
-    semanticCards: sampleSemanticCards,
-    filterOptions: sampleFilterOptions,
-    phaseSymbols: samplePhaseSymbols,
-    sourceName: "Sample data",
-  });
-  const [status, setStatus] = useState({ state: "sample", message: "Open an analysis JSON file" });
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState(defaultFilters);
-  const [sortMode, setSortMode] = useState("source");
-  const [selectedId, setSelectedId] = useState(sampleSemanticCards[0]?.id);
-  const [activeTab, setActiveTab] = useState("Overview");
-  const [designMode, setDesignMode] = useState("ancient");
+  const [savedView] = useState(() => readSavedView(browserStorage()));
+  const [data, setData] = useState(savedView?.data ?? sampleData);
+  const [status, setStatus] = useState(savedView
+    ? { state: "ready", message: `${savedView.data.semanticCards.length} cards · restored` }
+    : { state: "sample", message: "Open an analysis JSON file" });
+  const [query, setQuery] = useState(typeof savedView?.query === "string" ? savedView.query : "");
+  const [filters, setFilters] = useState({ ...defaultFilters, ...savedView?.filters });
+  const [sortMode, setSortMode] = useState(savedView?.sortMode ?? "source");
+  const [selectedId, setSelectedId] = useState(savedView?.selectedId ?? data.semanticCards[0]?.id);
+  const [activeTab, setActiveTab] = useState(savedView?.activeTab ?? "Overview");
+  const [designMode, setDesignMode] = useState(savedView?.designMode ?? "ancient");
+
+  useEffect(() => {
+    if (data === sampleData) return;
+    const saved = saveView(browserStorage(), {
+      data, query, filters, sortMode, selectedId, activeTab, designMode,
+    });
+    if (!saved) {
+      setStatus({ state: "error", message: "Loaded, but this browser could not save the view for reload." });
+    }
+  }, [data, query, filters, sortMode, selectedId, activeTab, designMode]);
 
   const filterOptions = useMemo(() => ({
     ...data.filterOptions,

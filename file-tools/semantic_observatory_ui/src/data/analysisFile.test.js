@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseAnalysisFile } from "./analysisFile.js";
+import { readSavedView, saveView } from "./viewStorage.js";
 
 const analysis = {
   type: "semantic_observatory_analysis",
@@ -33,4 +34,28 @@ test("rejects errors and malformed analysis", () => {
   assert.throws(() => parseAnalysisFile("not json"), /valid JSON/);
   assert.throws(() => parseAnalysisFile(JSON.stringify({ success: false, message: "bad source" })), /bad source/);
   assert.throws(() => parseAnalysisFile(JSON.stringify({ type: "semantic_observatory_analysis" })), /unsupported card shape/);
+});
+
+test("restores the displayed analysis and navigation state after reload", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const data = parseAnalysisFile(JSON.stringify({ success: true, result: analysis }));
+  const view = {
+    data,
+    query: "add",
+    filters: { kind: "function", role: "all", phase: "all", module: "all" },
+    sortMode: "title",
+    selectedId: data.semanticCards[0].id,
+    activeTab: "Trace",
+    designMode: "modern",
+  };
+  assert.equal(saveView(storage, view), true);
+  assert.deepEqual(readSavedView(storage).data, data);
+  assert.equal(readSavedView(storage).selectedId, view.selectedId);
+  assert.equal(readSavedView(storage).query, "add");
+  values.set("semantic-observatory-view-v1", "broken JSON");
+  assert.equal(readSavedView(storage), null);
 });
