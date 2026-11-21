@@ -82,7 +82,8 @@ export function CardDetailPanel({
           <div className="description-stack">
             <div>
               <h3>Depth and Level</h3>
-              <p>Depth counts nesting in the source tree (module = 0). Level is the longest local call chain beneath a function (leaf = 1); containers show their highest child level.</p>
+              <p><strong>Depth</strong> counts nesting in the source tree (module = 0).</p>
+              <p><strong>Level</strong> is the longest local call chain beneath a function.</p>
             </div>
             {card.sourceDescription && <div><h3>Source description</h3><p>{card.sourceDescription}</p></div>}
             {card.inferredDescription && <div><h3>Agent description</h3><p>{card.inferredDescription}</p></div>}
