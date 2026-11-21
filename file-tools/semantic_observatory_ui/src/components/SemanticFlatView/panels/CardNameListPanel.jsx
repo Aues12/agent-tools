@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 
 export function CardNameListPanel({ cards, selectedCard, totalCount, onSelectCard }) {
   const rowRefs = useRef(new Map());
+  const tabStopId = cards.some((card) => card.id === selectedCard?.id)
+    ? selectedCard.id
+    : cards[0]?.id;
 
   useEffect(() => {
     if (!selectedCard) {
@@ -12,18 +15,18 @@ export function CardNameListPanel({ cards, selectedCard, totalCount, onSelectCar
     });
   }, [selectedCard]);
 
-  function moveSelection(direction) {
+  function moveSelection(key) {
     if (cards.length === 0) {
       return;
     }
-    const currentIndex = Math.max(
-      0,
-      cards.findIndex((card) => card.id === selectedCard?.id),
-    );
-    const nextIndex = Math.min(
-      cards.length - 1,
-      Math.max(0, currentIndex + direction),
-    );
+    const currentIndex = cards.findIndex((card) => card.id === selectedCard?.id);
+    let nextIndex;
+    if (key === "Home") nextIndex = 0;
+    else if (key === "End") nextIndex = cards.length - 1;
+    else if (currentIndex === -1) nextIndex = key === "ArrowUp" || key === "ArrowLeft" ? cards.length - 1 : 0;
+    else nextIndex = Math.min(cards.length - 1, Math.max(0,
+      currentIndex + (key === "ArrowDown" || key === "ArrowRight" ? 1 : -1),
+    ));
     const nextId = cards[nextIndex].id;
     onSelectCard(nextId);
     window.requestAnimationFrame(() => {
@@ -32,13 +35,9 @@ export function CardNameListPanel({ cards, selectedCard, totalCount, onSelectCar
   }
 
   function handleKeyDown(event) {
-    if (event.key === "ArrowDown") {
+    if (["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) {
       event.preventDefault();
-      moveSelection(1);
-    }
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      moveSelection(-1);
+      moveSelection(event.key);
     }
   }
 
@@ -53,7 +52,7 @@ export function CardNameListPanel({ cards, selectedCard, totalCount, onSelectCar
         <h2>{cards.length} / {totalCount}</h2>
       </div>
 
-      <div className="card-name-list" aria-label="Card name list">
+      <div className="card-name-list" aria-label="Card name list; use arrow keys, Home, or End to navigate">
         {cards.length === 0 && (
           <p className="empty-state">No cards match the current index.</p>
         )}
@@ -68,6 +67,8 @@ export function CardNameListPanel({ cards, selectedCard, totalCount, onSelectCar
               }
             }}
             type="button"
+            tabIndex={card.id === tabStopId ? 0 : -1}
+            aria-current={card.id === selectedCard?.id ? "true" : undefined}
             className={
               card.id === selectedCard?.id
                 ? "card-name-row card-name-row--active"

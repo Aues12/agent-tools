@@ -22,6 +22,8 @@ Open the Vite address printed in the terminal, then choose **Open analysis
 JSON**. The viewer accepts `role-analysis.json` or `observatory.json` directly from
 the pipeline's stdout, including the normal `success`/`result` envelope. It
 also reads earlier version 1 scene exports so saved work remains viewable.
+In Atlas Index, Tab focuses the selected card. The arrow keys move between
+cards; Home and End jump to the first and last visible cards.
 
 To produce a new JSON file, follow the [pipeline workflow](../semantic_observatory_pipeline/README.md#analyze-a-file).
 Codex can create function interpretations in a separate `llm-recognized-roles.json`
