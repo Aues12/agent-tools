@@ -554,6 +554,7 @@ button {
 
 .theme-ancient .card-name-row,
 .theme-ancient .analysis-status,
+.theme-ancient .description-stack > div,
 .theme-ancient .metadata-grid div,
 .theme-ancient .trace-view div,
 .theme-ancient .relation-row,
@@ -597,6 +598,8 @@ button {
 .theme-ancient .semantic-card__trace,
 .theme-ancient .card-name-row__meta,
 .theme-ancient .analysis-status span,
+.theme-ancient .description-stack h3,
+.theme-ancient .description-stack small,
 .theme-ancient .metadata-grid dd,
 .theme-ancient .trace-view strong,
 .theme-ancient .relation-row__kind,
