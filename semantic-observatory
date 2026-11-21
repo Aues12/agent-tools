@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Small developer CLI for the existing Semantic Observatory tool and viewer."""
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent
+PIPELINE = ROOT / "file-tools/semantic_observatory_pipeline/semantic_observatory_pipeline.py"
+UI = ROOT / "file-tools/semantic_observatory_ui"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="semantic-observatory")
+    commands = parser.add_subparsers(dest="command", required=True)
+    analyze = commands.add_parser("analyze", help="Analyze one Python file")
+    analyze.add_argument("source", type=Path, help="Python source file")
+    analyze.add_argument("-o", "--output", type=Path, default=Path("role-analysis.json"))
+    analyze.add_argument("--rules", type=Path, help="Alternative role-definition-rules.json")
+    commands.add_parser("view", help="Start the local JSON viewer")
+    args = parser.parse_args()
+
+    if args.command == "view":
+        if not (UI / "node_modules").is_dir():
+            print(f"UI dependencies missing. Run: cd {UI} && npm ci", file=sys.stderr)
+            return 2
+        try:
+            return subprocess.call(["npm", "run", "dev"], cwd=UI)
+        except FileNotFoundError:
+            print("npm is required to start the viewer.", file=sys.stderr)
+            return 2
+        except KeyboardInterrupt:
+            return 130
+
+    if not args.source.is_file():
+        print(f"Source file not found: {args.source}", file=sys.stderr)
+        return 2
+    params = {"path": str(args.source.resolve())}
+    if args.rules is not None:
+        params["rules_path"] = str(args.rules.resolve())
+    request = json.dumps({"operation": "analyze_file", "params": params})
+    response = subprocess.run(
+        [sys.executable, str(PIPELINE)], input=request, text=True,
+        capture_output=True, cwd=ROOT,
+    )
+    if response.returncode:
+        try:
+            message = json.loads(response.stdout)["message"]
+        except (ValueError, KeyError, TypeError):
+            message = response.stderr.strip() or "Analysis failed."
+        print(message, file=sys.stderr)
+        return response.returncode
+    args.output.write_text(response.stdout, encoding="utf-8")
+    print(f"Wrote {args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

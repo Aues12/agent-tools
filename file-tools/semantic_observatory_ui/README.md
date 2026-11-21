@@ -15,6 +15,9 @@ npm ci
 npm run dev
 ```
 
+From the repository root, `./semantic-observatory view` starts the same viewer
+after `npm ci` has installed its dependencies.
+
 Open the Vite address printed in the terminal, then choose **Open analysis
 JSON**. The viewer accepts `role-analysis.json` or `observatory.json` directly from
 the pipeline's stdout, including the normal `success`/`result` envelope. It

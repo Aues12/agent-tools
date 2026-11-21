@@ -19,6 +19,16 @@ The optional [UI](../semantic_observatory_ui/README.md) opens the saved JSON.
 From the repository root, with Python 3.11+:
 
 ```bash
+./semantic-observatory analyze path/to/source.py -o role-analysis.json
+./semantic-observatory view
+```
+
+The `view` command starts the local Vite viewer. First install its dependencies
+once with `cd file-tools/semantic_observatory_ui && npm ci`. Use `--rules PATH`
+with `analyze` to select another role definition file. The short command is a
+developer convenience; agents can keep using the stdin/stdout contract:
+
+```bash
 printf '%s\n' '{"operation":"analyze_file","params":{"path":"file-tools/semantic_observatory_pipeline/examples/basic_usage.py"}}' |
   python3 file-tools/semantic_observatory_pipeline/semantic_observatory_pipeline.py > role-analysis.json
 ```
