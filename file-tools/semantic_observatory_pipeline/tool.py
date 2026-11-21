@@ -18,27 +18,37 @@ _TOOL_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOL_DIR.parents[1]
 _OPERATIONS = {"analyze_source", "analyze_file", "adapt_for_ui", "attach_recognition"}
 
-PHASE_SYMBOLS = {
-    "Discovery": "🜁",
-    "Understanding": "▽",
-    "Transformation": "△",
-    "Manifestation": "🜃",
-}
 
-PHASE_BY_ROLE = {
-    "Explorer": "Discovery",
-    "Locator": "Discovery",
-    "Parser": "Understanding",
-    "Analyzer": "Understanding",
-    "Validator": "Understanding",
-    "Container": "Understanding",
-    "Transformer": "Transformation",
-    "Aggregator": "Transformation",
-    "Builder": "Manifestation",
-    "Renderer": "Manifestation",
-    "Executor": "Manifestation",
-    "Statement": "Manifestation",
-}
+def _load_role_rules(path: str | Path | None = None) -> dict[str, Any]:
+    """Read and validate the editable role definitions before classification."""
+    rules_path = Path(path) if path is not None else _TOOL_DIR / "role-definition-rules.json"
+    rules = json.loads(rules_path.read_text(encoding="utf-8"))
+    if not isinstance(rules, dict) or rules.get("version") != 1:
+        raise ValueError("role rules require version 1")
+    for field in ("phaseSymbols", "phaseByRole", "kindRoles", "statementRoles"):
+        value = rules.get(field)
+        if not isinstance(value, dict) or any(
+            not isinstance(key, str) or not isinstance(item, str) or not item
+            for key, item in value.items()
+        ):
+            raise ValueError(f"role rules require a string map: {field}")
+    for field in ("statementFallback", "functionFallback", "otherFallback"):
+        if not isinstance(rules.get(field), str) or not rules[field]:
+            raise ValueError(f"role rules require {field}")
+    keyword_rules = rules.get("keywordRules")
+    if not isinstance(keyword_rules, list) or any(
+        not isinstance(rule, dict) or not isinstance(rule.get("role"), str)
+        or not isinstance(rule.get("keywords"), list) or not rule["keywords"]
+        or any(not isinstance(word, str) or not word for word in rule["keywords"])
+        for rule in keyword_rules
+    ):
+        raise ValueError("role rules require keywordRules with roles and keywords")
+    roles = set(rules["kindRoles"].values()) | set(rules["statementRoles"].values())
+    roles.update(rules[field] for field in ("statementFallback", "functionFallback", "otherFallback"))
+    roles.update(rule["role"] for rule in keyword_rules)
+    if any(rules["phaseByRole"].get(role) not in rules["phaseSymbols"] for role in roles):
+        raise ValueError("every role requires a phase with a symbol")
+    return rules
 
 
 def _load_module(module_name: str, path: Path) -> ModuleType:
@@ -86,6 +96,7 @@ def analyze_source(
     display_path: str | None = None,
     include_statements: bool = False,
     include_blocks: bool = False,
+    rules_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Analyze Python source and return artifacts plus Flat View UI data."""
     if not isinstance(source, str) or not source.strip():
@@ -111,6 +122,7 @@ def analyze_source(
         cards=cards,
         dfg=dfg,
         cpg=cpg,
+        rules=_load_role_rules(rules_path),
     )
 
 
@@ -119,6 +131,7 @@ def analyze_file(
     encoding: str = "utf-8",
     include_statements: bool = False,
     include_blocks: bool = False,
+    rules_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Analyze a Python file and return artifacts plus Flat View UI data."""
     source_path = Path(path)
@@ -128,6 +141,7 @@ def analyze_file(
         path=str(source_path),
         include_statements=include_statements,
         include_blocks=include_blocks,
+        rules_path=rules_path,
     )
 
 
@@ -135,6 +149,8 @@ def adapt_for_ui(
     semantic_cards: Mapping[str, Any],
     data_flow_graph: Mapping[str, Any] | None = None,
     display_path: str | None = None,
+    rules_path: str | Path | None = None,
+    rules: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Adapt semantic cards and optional DFG output to Flat View UI data."""
     if not isinstance(semantic_cards, Mapping):
@@ -142,6 +158,7 @@ def adapt_for_ui(
     if semantic_cards.get("type") != "semantic_cards":
         raise ValueError("semantic_cards must be a semantic_cards artifact")
     dfg = data_flow_graph if isinstance(data_flow_graph, Mapping) else {}
+    rules = rules if rules is not None else _load_role_rules(rules_path)
 
     relation_index = _relations_by_source(semantic_cards.get("relations", []))
     dfg_index = _dfg_by_function(dfg)
@@ -159,13 +176,14 @@ def adapt_for_ui(
             ),
             dfg_index,
             display_path=display_path,
+            rules=rules,
         )
         for card in source_cards
     ]
 
     return {
         "type": "semantic_observatory_ui_data",
-        "phaseSymbols": PHASE_SYMBOLS,
+        "phaseSymbols": rules["phaseSymbols"],
         "semanticCards": cards,
         "filterOptions": _filter_options(cards),
         "stats": {
@@ -267,6 +285,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 display_path=params.get("display_path"),
                 include_statements=bool(params.get("include_statements", False)),
                 include_blocks=bool(params.get("include_blocks", False)),
+                rules_path=params.get("rules_path"),
             )
             message = "Analyzed Python source for Semantic Observatory"
         elif operation == "analyze_file":
@@ -275,6 +294,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 encoding=params.get("encoding", "utf-8"),
                 include_statements=bool(params.get("include_statements", False)),
                 include_blocks=bool(params.get("include_blocks", False)),
+                rules_path=params.get("rules_path"),
             )
             message = "Analyzed Python file for Semantic Observatory"
         elif operation == "adapt_for_ui":
@@ -282,6 +302,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 semantic_cards=params["semantic_cards"],
                 data_flow_graph=params.get("data_flow_graph"),
                 display_path=params.get("display_path"),
+                rules_path=params.get("rules_path"),
             )
             message = "Adapted semantic artifacts for Semantic Observatory UI"
         elif operation == "attach_recognition":
@@ -329,8 +350,9 @@ def _analysis_payload(
     cards: Mapping[str, Any],
     dfg: Mapping[str, Any],
     cpg: Mapping[str, Any],
+    rules: Mapping[str, Any],
 ) -> dict[str, Any]:
-    ui = adapt_for_ui(cards, dfg, display_path=display_path)
+    ui = adapt_for_ui(cards, dfg, display_path=display_path, rules=rules)
     raw_docstrings = _raw_docstrings(source_text)
     for card in ui["semanticCards"]:
         raw_description = raw_docstrings.get((card["kind"], card["source"]["line"]))
@@ -377,8 +399,9 @@ def _adapt_card(
     relations: list[Mapping[str, Any]],
     dfg_index: dict[str, Mapping[str, Any]],
     display_path: str | None = None,
+    rules: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    classification = _classify_card(card)
+    classification = _classify_card(card, rules)
     role = classification["role"]["value"]
     phase = classification["phase"]["value"]
     trace = card.get("trace") if isinstance(card.get("trace"), Mapping) else {}
@@ -573,54 +596,26 @@ def _raw_docstrings(source: str) -> dict[tuple[str, int], str]:
     return result
 
 
-# Ordering preserves the existing adapter's first-match display behavior.
-ROLE_KEYWORDS = (
-    ("Explorer", ("find", "search", "scan", "locate", "list")),
-    ("Parser", ("parse", "read", "load", "extract", "collect", "get")),
-    ("Validator", ("validate", "check", "assert", "verify")),
-    (
-        "Transformer",
-        (
-            "transform",
-            "convert",
-            "normalize",
-            "compress",
-            "map",
-            "calculate",
-            "compute",
-            "process",
-            "apply",
-        ),
-    ),
-    ("Renderer", ("render", "view", "display", "show", "summarize")),
-    ("Executor", ("run", "execute", "main", "dispatch")),
-    (
-        "Builder",
-        ("build", "create", "generate", "make", "emit", "write", "save", "export"),
-    ),
-)
-
-
-def _classify_card(card: Mapping[str, Any]) -> dict[str, Any]:
+def _classify_card(card: Mapping[str, Any], rules: Mapping[str, Any]) -> dict[str, Any]:
     """Explain display labels without treating name hints as behavioral evidence."""
     kind = _string(card.get("kind"), "card")
     title = _string(card.get("title"), "").lower()
     candidates = []
-    if kind in {"module", "class", "block"}:
-        role, basis = "Container", "card_kind"
+    if kind in rules["kindRoles"]:
+        role, basis = rules["kindRoles"][kind], "card_kind"
     elif kind == "statement":
-        role = "Locator" if title in {"import", "import_from"} else "Statement"
+        role = rules["statementRoles"].get(title, rules["statementFallback"])
         basis = "statement_title"
     else:
         candidates = [
-            {"value": role, "keywords": [word for word in words if word in title]}
-            for role, words in ROLE_KEYWORDS
-            if any(word in title for word in words)
+            {"value": rule["role"], "keywords": [word for word in rule["keywords"] if word in title]}
+            for rule in rules["keywordRules"]
+            if any(word in title for word in rule["keywords"])
         ]
         role = (
             candidates[0]["value"]
             if candidates
-            else ("Analyzer" if kind == "function" else "Container")
+            else (rules["functionFallback"] if kind == "function" else rules["otherFallback"])
         )
         basis = "title_substring" if candidates else "fallback"
     return {
@@ -636,7 +631,7 @@ def _classify_card(card: Mapping[str, Any]) -> dict[str, Any]:
             "ambiguous": len(candidates) > 1,
         },
         "phase": {
-            "value": PHASE_BY_ROLE[role],
+            "value": rules["phaseByRole"][role],
             "status": "derived",
             "basis": "role_mapping",
             "dependsOn": "role",

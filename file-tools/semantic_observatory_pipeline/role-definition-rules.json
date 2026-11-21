@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "phaseSymbols": {"Discovery": "🜁", "Understanding": "▽", "Transformation": "△", "Manifestation": "🜃"},
+  "phaseByRole": {"Explorer": "Discovery", "Locator": "Discovery", "Parser": "Understanding", "Analyzer": "Understanding", "Validator": "Understanding", "Container": "Understanding", "Transformer": "Transformation", "Aggregator": "Transformation", "Builder": "Manifestation", "Renderer": "Manifestation", "Executor": "Manifestation", "Statement": "Manifestation"},
+  "kindRoles": {"module": "Container", "class": "Container", "block": "Container"},
+  "statementRoles": {"import": "Locator", "import_from": "Locator"},
+  "statementFallback": "Statement",
+  "functionFallback": "Analyzer",
+  "otherFallback": "Container",
+  "keywordRules": [
+    {"role": "Explorer", "keywords": ["find", "search", "scan", "locate", "list"]},
+    {"role": "Parser", "keywords": ["parse", "read", "load", "extract", "collect", "get"]},
+    {"role": "Validator", "keywords": ["validate", "check", "assert", "verify"]},
+    {"role": "Transformer", "keywords": ["transform", "convert", "normalize", "compress", "map", "calculate", "compute", "process", "apply"]},
+    {"role": "Renderer", "keywords": ["render", "view", "display", "show", "summarize"]},
+    {"role": "Executor", "keywords": ["run", "execute", "main", "dispatch"]},
+    {"role": "Builder", "keywords": ["build", "create", "generate", "make", "emit", "write", "save", "export"]}
+  ]
+}

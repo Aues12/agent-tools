@@ -6,9 +6,9 @@ as a separate record. The tool itself is deterministic: it does not call a
 model, start a server, or write a file.
 
 ```txt
-Python source → AST, cards, DFG, CPG → analysis.json
-Agent interpretation                  → recognition.json
-analysis.json + recognition.json      → observatory.json
+Python source + role-definition-rules.json → role-analysis.json
+LLM interpretation                     → llm-recognized-roles.json
+role-analysis.json + llm-recognized-roles.json → observatory.json
 ```
 
 All operations use the [standard stdin/stdout envelope](../../USE_TOOL.md).
@@ -20,15 +20,21 @@ From the repository root, with Python 3.11+:
 
 ```bash
 printf '%s\n' '{"operation":"analyze_file","params":{"path":"file-tools/semantic_observatory_pipeline/examples/basic_usage.py"}}' |
-  python3 file-tools/semantic_observatory_pipeline/semantic_observatory_pipeline.py > analysis.json
+  python3 file-tools/semantic_observatory_pipeline/semantic_observatory_pipeline.py > role-analysis.json
 ```
 
-`analysis.json` is the standard tool response. Its `result` contains:
+`role-analysis.json` is the standard tool response. Its `result` contains:
 
 - `source`: the display path and SHA-256 hash of the decoded source text.
 - `artifacts`: canonical semantic AST, cards, data-flow graph, and CPG.
 - `ui`: cards and filters prepared for the optional viewer. Their initial
   `role` and `phase` labels are rule-based display hints, not behavioral facts.
+
+The default display rules live in [role-definition-rules.json](role-definition-rules.json).
+Edit that file to change keyword precedence, structural roles, fallbacks, or
+phase mappings. To use another rules file, pass `rules_path` in `params` for
+`analyze_file`, `analyze_source`, or `adapt_for_ui`. Rules are validated before
+classification. Saved analysis JSON is not changed when rules are edited.
 
 `analyze_source` accepts source text in the same envelope. By default the
 pipeline omits low-level statement and block cards; set `include_statements`
@@ -38,7 +44,7 @@ from display metadata.
 ## Attach agent interpretations
 
 After reading the source and analysis, Codex can create a small
-`recognition.json` file. It must name the source snapshot it interpreted:
+`llm-recognized-roles.json` file. It must name the source snapshot it interpreted:
 
 ```json
 {
@@ -54,7 +60,7 @@ After reading the source and analysis, Codex can create a small
 ```
 
 The function ID above is illustrative; copy actual IDs from
-`analysis.result.ui.semanticCards`. `attach_recognition` requires a matching
+`role-analysis.result.ui.semanticCards`. `attach_recognition` requires a matching
 `sourceHash`, known function card IDs, and non-empty `role`, `description`, and
 `basis` strings. It validates the complete input before returning a new JSON
 result. It never changes the supplied analysis or its canonical artifacts.
@@ -65,9 +71,9 @@ For example, Codex can send the two saved objects through stdin:
 python3 - <<'PY' | python3 file-tools/semantic_observatory_pipeline/semantic_observatory_pipeline.py > observatory.json
 import json
 
-with open("analysis.json", encoding="utf-8") as file:
+with open("role-analysis.json", encoding="utf-8") as file:
     analysis = json.load(file)["result"]
-with open("recognition.json", encoding="utf-8") as file:
+with open("llm-recognized-roles.json", encoding="utf-8") as file:
     recognition = json.load(file)
 print(json.dumps({
     "operation": "attach_recognition",

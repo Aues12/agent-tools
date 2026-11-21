@@ -39,6 +39,10 @@ operations:
         type: boolean
         required: false
         default: false
+      rules_path:
+        type: string
+        required: false
+        description: Path to role-definition-rules.json; defaults to the bundled file.
     returns:
       type: object
       description: Semantic Observatory analysis payload with semantic_ast, semantic_cards, data_flow_graph, semantic_cpg, and UI data.
@@ -62,6 +66,10 @@ operations:
         type: boolean
         required: false
         default: false
+      rules_path:
+        type: string
+        required: false
+        description: Path to role-definition-rules.json; defaults to the bundled file.
     returns:
       type: object
       description: Semantic Observatory analysis payload with semantic_ast, semantic_cards, data_flow_graph, semantic_cpg, and UI data for a Python file.
@@ -76,6 +84,10 @@ operations:
       data_flow_graph:
         type: object
         required: false
+      rules_path:
+        type: string
+        required: false
+        description: Path to role-definition-rules.json; defaults to the bundled file.
     returns:
       type: object
       description: Flat View compatible UI data.
@@ -95,9 +107,9 @@ operations:
       description: A copy of the analysis with source-matched agent interpretations in a separate recognition record and projected UI cards.
 side_effects:
   reads:
-    - analyze_source reads provided source text only.
-    - analyze_file reads the provided Python file path.
-    - adapt_for_ui reads provided artifact objects only.
+    - analyze_source reads provided source text and role-definition-rules.json.
+    - analyze_file reads the provided Python file path and role-definition-rules.json.
+    - adapt_for_ui reads provided artifact objects and role-definition-rules.json.
     - attach_recognition reads provided analysis and interpretation objects only.
   writes: []
 line_numbers:

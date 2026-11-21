@@ -3,6 +3,7 @@ import ast
 import hashlib
 import tempfile
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,21 @@ spec.loader.exec_module(tool)
 
 
 class SemanticObservatoryPipelineTests(unittest.TestCase):
+    def test_custom_role_rules_change_display_labels(self):
+        rules = json.loads((TOOL_PATH.parent / "role-definition-rules.json").read_text())
+        rules["keywordRules"].insert(0, {"role": "Builder", "keywords": ["read"]})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "role-definition-rules.json"
+            path.write_text(json.dumps(rules), encoding="utf-8")
+            result = tool.analyze_source("def read_value():\n    return 1\n", rules_path=path)
+            card = next(c for c in result["ui"]["semanticCards"] if c["kind"] == "function")
+            self.assertEqual(card["role"], "Builder")
+            self.assertEqual(card["phase"], "Manifestation")
+            rules["phaseByRole"].pop("Builder")
+            path.write_text(json.dumps(rules), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "every role requires a phase"):
+                tool.analyze_source("def read_value():\n    return 1\n", rules_path=path)
+
     def test_attach_recognition_keeps_observations_and_source_description(self):
         source = '''def mystery(value):
     """Original source explanation.\n\n    Keep this line too.

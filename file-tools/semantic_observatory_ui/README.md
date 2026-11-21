@@ -16,12 +16,12 @@ npm run dev
 ```
 
 Open the Vite address printed in the terminal, then choose **Open analysis
-JSON**. The viewer accepts `analysis.json` or `observatory.json` directly from
+JSON**. The viewer accepts `role-analysis.json` or `observatory.json` directly from
 the pipeline's stdout, including the normal `success`/`result` envelope. It
 also reads earlier version 1 scene exports so saved work remains viewable.
 
 To produce a new JSON file, follow the [pipeline workflow](../semantic_observatory_pipeline/README.md#analyze-a-file).
-Codex can create function interpretations in a separate `recognition.json`
+Codex can create function interpretations in a separate `llm-recognized-roles.json`
 file and use `attach_recognition` to produce `observatory.json`. Reopen that
 file to see the updated cards. The browser's local copy is only a convenience;
 keep the JSON file to reopen the analysis in another browser or computer.
