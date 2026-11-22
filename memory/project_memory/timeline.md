@@ -172,4 +172,21 @@ Commit-backed milestones:
 ## 2026-11-12
 
 Working-note milestone: JSON graph drag-and-drop loading was added in the
-viewer working tree; see [November notes](chronology/2026-11.md).
+viewer working tree and later committed on November 21; see
+[November notes](chronology/2026-11.md).
+
+## 2026-11-17–21
+
+Commit-backed milestones:
+
+* Semantic Observatory moved to saved analysis JSON with optional, separate
+  agent-authored role interpretations. Role hints became editable rules, a
+  developer CLI simplified startup, and the UI retained its view across reloads.
+* Atlas Index keyboard navigation and short Depth/Level explanations made the
+  analysis easier to inspect. See [November notes](chronology/2026-11.md).
+
+## 2026-11-21
+
+Commit-backed milestone: manuscript replacement, book edition comparison, and
+graph JSON drop reached the dev main branch; see
+[November notes](chronology/2026-11.md).
