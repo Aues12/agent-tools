@@ -9,6 +9,7 @@ __pycache__/
 .venv
 venv
 test-data
+.ruff_cache
 
 # Local, user-specific skill settings
 skills/**/preferences.md
