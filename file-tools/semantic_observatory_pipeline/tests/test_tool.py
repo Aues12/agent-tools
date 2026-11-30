@@ -7,6 +7,8 @@ import json
 import unittest
 from pathlib import Path
 
+from jsonschema import Draft7Validator
+
 
 TOOL_PATH = Path(__file__).resolve().parents[1] / "tool.py"
 spec = importlib.util.spec_from_file_location(
@@ -18,6 +20,21 @@ spec.loader.exec_module(tool)
 
 
 class SemanticObservatoryPipelineTests(unittest.TestCase):
+    def test_generated_cards_follow_the_shared_schema(self):
+        schema_path = TOOL_PATH.parents[2] / "standards/observatory-card.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        Draft7Validator.check_schema(schema)
+        validator = Draft7Validator(schema)
+        analysis = tool.analyze_source(
+            "def add(x):\n    return x + 1\n\ndef main():\n    return add(2)\n"
+        )
+        cards = analysis["ui"]["semanticCards"]
+        function = next(card for card in cards if card["id"].endswith(".add"))
+        self.assertIn("dfg", function)
+        self.assertTrue(any(card["relations"] for card in cards))
+        for card in cards:
+            validator.validate(card)
+
     def test_custom_role_rules_change_display_labels(self):
         rules = json.loads((TOOL_PATH.parent / "role-definition-rules.json").read_text())
         rules["keywordRules"].insert(0, {"role": "Builder", "keywords": ["read"]})

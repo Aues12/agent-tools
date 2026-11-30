@@ -59,3 +59,15 @@ test("restores the displayed analysis and navigation state after reload", () => 
   values.set("semantic-observatory-view-v1", "broken JSON");
   assert.equal(readSavedView(storage), null);
 });
+
+test("validates nested card fields using the shared schema", () => {
+  const payload = structuredClone(analysis);
+  const [card] = payload.ui.semanticCards;
+  card.relations = [{ target: 7 }];
+  assert.throws(() => parseAnalysisFile(JSON.stringify(payload)), /unsupported card shape/);
+  card.relations = [{ target: "function:example.other" }];
+  card.dfg = { nodes: [], edges: [{ source: "x", target: "y", operation: "returns" }] };
+  assert.equal(parseAnalysisFile(JSON.stringify(payload)).semanticCards.length, 1);
+  card.dfg.edges[0].source = false;
+  assert.throws(() => parseAnalysisFile(JSON.stringify(payload)), /unsupported card shape/);
+});

@@ -1,3 +1,8 @@
+import Ajv from "ajv";
+import cardSchema from "../../../../standards/observatory-card.schema.json" with { type: "json" };
+
+const validateCard = new Ajv().compile(cardSchema);
+
 /** Read a saved pipeline result (or its standard tool envelope) for display. */
 export function parseAnalysisFile(text) {
   let payload;
@@ -19,15 +24,7 @@ export function parseAnalysisFile(text) {
   if (
     typeof result.source?.displayName !== "string" ||
     !Array.isArray(cards) ||
-    !cards.every((card) =>
-      typeof card?.id === "string" &&
-      typeof card.title === "string" &&
-      typeof card.kind === "string" &&
-      typeof card.role === "string" &&
-      card.source && typeof card.source === "object" &&
-      (!card.relations || (Array.isArray(card.relations) && card.relations.every((relation) => typeof relation?.target === "string"))) &&
-      (!card.dfg || (Array.isArray(card.dfg.nodes) && Array.isArray(card.dfg.edges)))
-    ) ||
+    !cards.every((card) => validateCard(card)) ||
     typeof result.ui?.filterOptions !== "object" ||
     !result.ui.filterOptions ||
     !Object.values(result.ui.filterOptions).every((values) => Array.isArray(values))

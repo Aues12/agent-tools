@@ -115,22 +115,22 @@ in later schema versions.
 The expected transformations are:
 
 ```text
-source path                 -> semantic_ast.path
-semantic_ast.path           -> semantic_card.trace.path
-semantic_ast line/end_line  -> semantic_card.trace.line/end_line
-semantic_card.trace         -> semantic_view.location
-semantic AST containment    -> card.parent_id and card.children
-semantic AST containment    -> contains relations
+source path                  -> semantic_ast.path
+semantic_ast.path            -> semantic_card.trace.path
+semantic_ast line/end_line   -> semantic_card.trace.line/end_line
+semantic_card.trace          -> semantic_view.location
+semantic AST containment     -> card.parent_id and card.children
+semantic AST containment     -> contains relations
 semantic AST statements      -> semantic_cfg nodes and edges
-semantic AST expressions    -> semantic_dfg nodes and edges
-call_graph edges            -> calls relations
-call_graph node.level       -> function card.level
+semantic AST expressions     -> semantic_dfg nodes and edges
+call_graph edges             -> calls relations
+call_graph node.level        -> function card.level
 semantic_cfg node.depth      -> local structural depth for CFG consumers
 semantic_dfg node.flow_level -> value-flow distance for DFG consumers
 semantic_dfg node.depth      -> local structural depth for DFG consumers
 semantic_cpg origin          -> analysis provenance for projection consumers
 semantic_cpg corresponds_to  -> source-span links between analysis nodes
-AST traversal depth         -> card.depth
+AST traversal depth          -> card.depth
 ```
 
 `depth` and `level` must not be collapsed:
@@ -832,7 +832,27 @@ Renaming or removing stable fields requires updating:
 When conceptual terminology changes, implementation schemas should change only
 after the data contract is clear.
 
-## Observatory pipeline epistemic metadata
+## Observatory analysis result
+
+`analyze_file` and `analyze_source` return a `semantic_observatory_analysis`
+object in the tool response's `result` field. Its top-level fields are listed
+below.
+
+| Field | Contents |
+| --- | --- |
+| `type` | `semantic_observatory_analysis` |
+| `language` | Source language, currently `python` |
+| `source` | Source path, display name, and content hash |
+| `artifacts` | `semantic_ast`, `semantic_cards`, `data_flow_graph`, and `semantic_cpg` |
+| `ui` | Display cards at `ui.semanticCards`, filter options, phase symbols, and counts |
+| `stats` | Counts for the analysis and display cards |
+| `recognition` | Optional agent interpretations added by `attach_recognition` |
+
+When reading a complete tool response, find the display cards at
+`result.ui.semanticCards`. See the [Observatory UI card](#observatory-ui-card)
+schema below.
+
+### Source identity and role labels
 
 The `semantic_observatory_analysis` envelope adds a source snapshot identity:
 
@@ -867,3 +887,32 @@ These are presentation records, not a universal epistemic claim schema. They
 are absent from canonical semantic cards. Standalone adaptation has no source
 text and does not fabricate snapshot identity. Consumers of older payloads
 without these fields should treat provenance as unavailable.
+
+### Agent interpretations
+
+`attach_recognition` adds `recognition.sourceHash` and
+`recognition.functions` to the analysis result. The hash must match
+`source.contentHash`. Each entry in `functions` is keyed by an existing
+function card ID and contains `role`, `description`, and `basis`.
+
+On matching display cards, the tool sets `recognition.method` to `agent`,
+uses the supplied role and description, and clears `phase` to `null`.
+The original `classification` and canonical `artifacts` are preserved.
+See the [pipeline guide](../file-tools/semantic_observatory_pipeline/README.md#attach-agent-interpretations).
+
+## Observatory UI card
+
+[observatory-card.schema.json](observatory-card.schema.json) defines the display
+cards under `ui.semanticCards`. The UI validates imported cards against this
+schema, and the pipeline tests validate generated cards against the same file.
+The schema allows additional fields and keeps newer presentation metadata
+optional so earlier scenes can still be read.
+
+## Other analysis outputs
+
+| Operation | Result `type` | Contents |
+| --- | --- | --- |
+| [`adapt_for_ui`](../file-tools/semantic_observatory_pipeline/README.md) | `semantic_observatory_ui_data` | The same display data found in an analysis result's `ui` field |
+| [`summarize_cfg`](../file-tools/semantic_cfg/README.md#summarize_cfg) | `control_flow_summary` | Control-flow counts and per-function summaries |
+| [`summarize_dfg`](../file-tools/semantic_dfg/README.md#summarize_dfg) | `data_flow_summary` | Data-flow counts and per-function summaries |
+| [`summarize_cpg`](../file-tools/semantic_cpg/README.md#summarize_cpg) | `semantic_cpg_summary` | Node and edge counts by kind |
