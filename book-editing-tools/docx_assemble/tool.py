@@ -9,6 +9,11 @@ from docx_assemble_core import assemble
 
 
 def run(payload: dict) -> dict:
+    """Dispatch a `docx_assemble` request using its `params` mapping.
+
+    The response contains preview or write metadata on success. Writing
+    requires the digest from a matching preview and creates a new DOCX.
+    """
     try:
         if (
             not isinstance(payload, dict)

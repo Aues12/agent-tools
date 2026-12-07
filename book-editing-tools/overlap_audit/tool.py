@@ -1,4 +1,4 @@
-"""JSON and Python entrypoint for overlap_audit."""
+"""Expose cross-manuscript title matching to Python and stdin JSON callers."""
 
 from pathlib import Path
 import sys
@@ -8,6 +8,11 @@ from common import cli, run_request
 
 
 def run(payload: dict) -> dict:
+    """Return cross-source title matches in the shared response envelope.
+
+    Use `overlap_audit` as the request operation and supply at least two
+    manuscript paths in `params`.
+    """
     return run_request("overlap_audit", payload)
 
 

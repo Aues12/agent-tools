@@ -33,6 +33,18 @@ OPERATIONS = {
 
 
 def run_request(operation: str, payload: dict) -> dict:
+    """Dispatch a read-only book tool request through the shared JSON interface.
+
+    Args:
+        operation: Registered operation expected by the entrypoint.
+        payload: Request with a matching `operation` and a `params` mapping
+            passed as keyword arguments to the tool.
+
+    Returns:
+        A response with `success`, `result`, and read-only metadata. Request,
+        validation, and file I/O errors caught by the dispatcher include an
+        `error` mapping with the exception type and message.
+    """
     try:
         if (
             not isinstance(payload, dict)
@@ -60,6 +72,11 @@ def run_request(operation: str, payload: dict) -> dict:
 
 
 def cli(operation: str) -> None:
+    """Read a JSON request from stdin and print its response to stdout.
+
+    Raise `SystemExit` with status 0 for a successful operation or 1 for an
+    error response. Invalid JSON is handled as an empty request.
+    """
     import sys
 
     try:

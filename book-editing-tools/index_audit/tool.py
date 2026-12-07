@@ -1,4 +1,4 @@
-"""JSON and Python entrypoint for index_audit."""
+"""Expose the DOCX index coverage audit to Python and stdin JSON callers."""
 
 from pathlib import Path
 import sys
@@ -8,6 +8,11 @@ from common import cli, run_request
 
 
 def run(payload: dict) -> dict:
+    """Return index coverage and unresolved entries in the shared response envelope.
+
+    Use `index_audit` as the request operation and supply the manuscript
+    source and any index options in `params`.
+    """
     return run_request("index_audit", payload)
 
 

@@ -16,6 +16,27 @@ def validate_plan(
     article_level: int = 1,
     strict_chronology: bool = True,
 ) -> dict:
+    """Resolve a caller-authored article order and check it for completeness.
+
+    Provide exactly one layout. References are one-based source ordinals or
+    titles matched after normalization. Unknown, ambiguous, repeated, and
+    omitted articles are reported in the result.
+
+    Args:
+        path: DOCX or Markdown manuscript file.
+        parts: Ordered parts, each with a `title` and an `articles` list.
+        articles: Ordered references for a flat plan.
+        article_level: DOCX heading level that starts each article (1 or 2).
+        strict_chronology: If true, report inversions between two exact dates
+            as errors. All other inversions and undated articles are warnings.
+
+    Returns:
+        The resolved order, source SHA-256, layout, validity, errors, and
+        warnings. Unresolved or repeated references are omitted from the order.
+
+    Raises:
+        ValueError: The request shape, source, or reference type is invalid.
+    """
     layout = BookPlan.from_request(parts=parts, articles=articles)
     if not isinstance(strict_chronology, bool):
         raise ValueError("strict_chronology must be a boolean")

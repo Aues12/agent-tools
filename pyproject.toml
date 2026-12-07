@@ -14,8 +14,11 @@ meta-tools = ["PyYAML>=6,<7"]
 
 [dependency-groups]
 dev = [
+    "interrogate",
     "jsonschema>=4,<5",
+    "pydoclint",
     "pyright>=1.1.409",
+    "pytest",
     "ruff==0.15.12",
 ]
 

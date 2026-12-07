@@ -16,6 +16,28 @@ def inventory(
     limit: int | None = None,
     article_level: int = 1,
 ) -> dict:
+    """List articles and source metadata in document or sorted file order.
+
+    DOCX articles start at headings of the selected level. Each Markdown
+    file contributes one article. Article ordinals are one-based and refer
+    to the full inventory, including when the result is paginated.
+
+    Args:
+        path: DOCX, UTF-8 Markdown file, or directory of Markdown files.
+        recursive: Include nested `*.md` files for a directory source.
+        offset: Zero-based starting position in the inventory.
+        limit: Maximum page size. Use a positive integer or `None` for all
+            remaining records.
+        article_level: DOCX heading level that starts each article (1 or 2).
+
+    Returns:
+        The page of articles with text digests, the full inventory count and
+        duplicate titles, warnings, and the next offset if more items remain.
+
+    Raises:
+        ValueError: The source is invalid or the pagination or heading level
+            is out of range.
+    """
     if not isinstance(offset, int) or offset < 0:
         raise ValueError("offset must be a non-negative integer")
     if limit is not None and (not isinstance(limit, int) or limit < 1):

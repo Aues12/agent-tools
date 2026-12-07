@@ -1,4 +1,4 @@
-"""Read-only audits built on the manuscript inventory."""
+"""Audit manuscript inventories and inspect DOCX structures for ebook review."""
 
 from __future__ import annotations
 
@@ -16,6 +16,24 @@ def index_audit(
     index_path: str | None = None,
     index_heading: str = "Yazı Serileri Dizini",
 ) -> dict:
+    """Measure how many manuscript articles are represented in a DOCX index.
+
+    Read tab-separated title and page text after `index_heading`, stopping
+    at the next level-one heading. Match normalized titles first, then try known
+    aliases. Report ambiguous and unmatched entries with possible matches.
+
+    Args:
+        path: Manuscript file or Markdown directory to inventory.
+        index_path: DOCX containing the index. Defaults to `path`.
+        index_heading: Heading text identifying the index.
+
+    Returns:
+        Coverage counts and percentage, unlisted articles, unmatched entries,
+        alias matches, duplicate index keys, and inventory warnings.
+
+    Raises:
+        ValueError: The DOCX is invalid or the index heading is missing.
+    """
     main = inventory(path)
     document = read_docx(index_path or path)
     paragraphs = document["paragraphs"]
@@ -100,6 +118,19 @@ def index_audit(
 def chronology_audit(
     path: str, *, recursive: bool = False, article_level: int = 1
 ) -> dict:
+    """Report date inversions and undated articles in inventory order.
+
+    Compare consecutive dated articles, skipping undated ones. Approximate
+    dates participate in the comparison using their recorded values.
+
+    Args:
+        path: DOCX, Markdown file, or directory of Markdown files.
+        recursive: Include nested Markdown files when `path` is a directory.
+        article_level: DOCX heading level that starts each article (1 or 2).
+
+    Returns:
+        Article counts, undated articles, inverted date pairs, and warnings.
+    """
     data = inventory(path, recursive=recursive, article_level=article_level)
     items = data["items"]
     undated = [
@@ -136,6 +167,15 @@ def chronology_audit(
 
 
 def overlap_audit(paths: list[str], *, recursive: bool = False) -> dict:
+    """Find normalized titles that occur in more than one manuscript source.
+
+    The result lists title matches and their occurrences for review. Matching
+    titles alone do not establish that the article bodies are identical.
+
+    Args:
+        paths: A list of at least two source paths accepted by `inventory`.
+        recursive: Include nested Markdown files in directory sources.
+    """
     if not isinstance(paths, list) or len(paths) < 2:
         raise ValueError("paths must contain at least two manuscript paths")
     sources = [inventory(p, recursive=recursive) for p in paths]
@@ -167,6 +207,22 @@ def edition_diff(
     old_article_level: int = 1,
     new_article_level: int = 1,
 ) -> dict:
+    """Compare two editions by article title, position, and body digest.
+
+    Match articles by normalized title. Compare ordinals and body digests
+    only for titles that occur exactly once in each edition. Report other
+    shared titles as ambiguous.
+
+    Args:
+        old_path: Earlier edition source accepted by `inventory`.
+        new_path: Later edition source accepted by `inventory`.
+        old_article_level: Heading level delimiting articles in the old DOCX.
+        new_article_level: Heading level delimiting articles in the new DOCX.
+
+    Returns:
+        Additions, removals, ordinal changes, body digest changes, ambiguous
+        titles, and inventory warnings.
+    """
     old = inventory(old_path, article_level=old_article_level)
     new = inventory(new_path, article_level=new_article_level)
 
@@ -211,6 +267,19 @@ def edition_diff(
 
 
 def ebook_preflight(path: str, *, blank_threshold: int = 4) -> dict:
+    """Flag DOCX structures that warrant review before EPUB conversion.
+
+    Report long runs of blank paragraphs, EMF, WMF, or SVG media, and
+    floating images. The check inspects the DOCX package without rendering.
+
+    Args:
+        path: DOCX to inspect.
+        blank_threshold: Minimum number of consecutive blank paragraphs to
+            report, as an integer of at least two.
+
+    Returns:
+        Source path, paragraph and image counts, default language, and issues.
+    """
     if not isinstance(blank_threshold, int) or blank_threshold < 2:
         raise ValueError("blank_threshold must be an integer >= 2")
     doc = read_docx(path)

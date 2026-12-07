@@ -20,18 +20,28 @@ ISO_DATE = re.compile(r"^\s*(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$", re.I)
 
 
 def normalize(value: str) -> str:
+    """Build a title key by folding case, accents, and Turkish dotless i.
+
+    Apply Unicode compatibility decomposition and keep only alphanumeric
+    characters, which also removes spaces and punctuation.
+    """
     folded = unicodedata.normalize("NFKD", value).casefold().replace("ı", "i")
     return "".join(c for c in folded if c.isalnum())
 
 
 def _title_variants(value: str) -> set[str]:
-    """Conservative aliases for numbered series entries and subtitle omissions."""
+    """Strip a numbered series prefix and include an alias without the subtitle."""
     base = re.sub(r"^\s*\d+\.\s*İlke\s*[—–:-]\s*", "", value, flags=re.I)
     without_subtitle = re.sub(r"\s*\[[^]]+\]\s*$", "", base)
     return {normalize(base), normalize(without_subtitle)}
 
 
 def require_path(value: str, *, directory: bool = False) -> Path:
+    """Resolve a non-blank path string and require an existing file or directory.
+
+    Expand `~` before resolving the path. Set `directory` to require a
+    directory. Raise `ValueError` for invalid input or the wrong path kind.
+    """
     if not isinstance(value, str) or not value.strip():
         raise ValueError("A non-empty path is required")
     path = Path(value).expanduser().resolve()
@@ -43,6 +53,7 @@ def require_path(value: str, *, directory: bool = False) -> Path:
 
 
 def _paragraph_text(paragraph: ET.Element) -> str:
+    """Extract DOCX text, preserving tab and line-break markers."""
     parts = []
     for branch in paragraph:
         if branch.tag == W + "pPr":
@@ -58,6 +69,7 @@ def _paragraph_text(paragraph: ET.Element) -> str:
 
 
 def _style_names(archive: zipfile.ZipFile) -> dict[str, str]:
+    """Map DOCX style IDs to names, if the styles part exists."""
     if "word/styles.xml" not in archive.namelist():
         return {}
     root = ET.fromstring(archive.read("word/styles.xml"))
@@ -70,6 +82,15 @@ def _style_names(archive: zipfile.ZipFile) -> dict[str, str]:
 
 
 def read_docx(path: str | Path) -> dict:
+    """Read paragraph, style, and media information from a DOCX package.
+
+    Paragraph records follow body XML order, include table paragraphs, and
+    use one-based indexes. The result also contains package media paths,
+    inline and floating image counts, and the default language if present.
+
+    Raises:
+        ValueError: The path is invalid or the DOCX package cannot be parsed.
+    """
     path = require_path(str(path))
     if path.suffix.lower() != ".docx":
         raise ValueError(f"Expected .docx: {path}")
@@ -137,6 +158,7 @@ def _is_heading_one(paragraph: dict) -> bool:
 
 
 def _heading_level(paragraph: dict) -> int | None:
+    """Recognize levels 1–3 from English or Turkish styles, then outline level."""
     style = normalize(paragraph["style_name"])
     for level in (1, 2, 3):
         if style in {f"heading{level}", f"baslik{level}"}:
@@ -148,6 +170,7 @@ def _heading_level(paragraph: dict) -> int | None:
 
 
 def _date_details(text: str) -> tuple[str | None, str | None]:
+    """Parse a calendar date and its precision, or return two `None` values."""
     match = ISO_DATE.match(text)
     if match:
         y, m, d = map(int, match.groups())
@@ -180,6 +203,7 @@ def _item(
     part: str | None = None,
     heading_level: int | None = None,
 ) -> dict:
+    """Build an article record and hash its stripped, non-blank body lines."""
     content = "\n".join(s.strip() for s in body if s.strip())
     return {
         "id": f"{source}#{ordinal}",
@@ -197,6 +221,11 @@ def _item(
 
 
 def _docx_items(path: Path, *, article_level: int = 1) -> tuple[list[dict], list[str]]:
+    """Collect heading-delimited articles, stopping at a recognized index.
+
+    Use the last standalone date in each article and warn when the article
+    contains multiple distinct dates.
+    """
     doc = read_docx(path)
     paragraphs = doc["paragraphs"]
     boundary = next(
@@ -265,6 +294,7 @@ def _docx_items(path: Path, *, article_level: int = 1) -> tuple[list[dict], list
 
 
 def _frontmatter(text: str) -> dict[str, str]:
+    """Extract simple single-line key-value metadata after an opening `---`."""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return {}
@@ -279,6 +309,11 @@ def _frontmatter(text: str) -> dict[str, str]:
 
 
 def _markdown_item(path: Path, ordinal: int) -> tuple[dict, list[str]]:
+    """Build one record from a Markdown file and warn about filename titles.
+
+    Prefer the frontmatter title over a level-one heading or the filename.
+    If the metadata date is absent or invalid, look in the last 12 lines.
+    """
     text = path.read_text(encoding="utf-8-sig")
     meta = _frontmatter(text)
     heading = next(

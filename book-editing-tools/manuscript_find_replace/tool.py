@@ -9,6 +9,12 @@ from core import search, replace
 
 
 def run(payload):
+    """Dispatch a `search` or `replace` request to the manuscript editor.
+
+    The request uses `operation` to choose the action and a `params` mapping
+    for its inputs. The response wraps match details or output metadata on
+    success and includes an `error` mapping on handled failures.
+    """
     operation = payload.get("operation") if isinstance(payload, dict) else None
     try:
         if operation not in ("search", "replace") or not isinstance(

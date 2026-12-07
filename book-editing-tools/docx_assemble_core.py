@@ -24,7 +24,35 @@ def assemble(
     toc_mode: str = "static_unpaged",
     contents_title: str = "Contents",
 ) -> dict:
-    """Preview or create a new DOCX after validating the source and plan."""
+    """Preview or create a new DOCX after validating the source and plan.
+
+    Assembly requires a source with a single final section. Writing requires
+    a preview digest for the same source, resolved plan, destination, and
+    options. Before publishing the new file, compare article titles and body
+    text digests against the source. The resulting layout needs visual review.
+
+    Args:
+        path: Source DOCX to read.
+        parts: Ordered titled groups with article references. Provide either
+            `parts` or `articles`.
+        articles: Ordered article references for a flat plan.
+        output_path: New `.docx` path in an existing directory. Required when
+            writing and needed in the preview to obtain a matching digest.
+        expected_preview_sha256: Digest from the preview, required for writing.
+        article_level: Source heading level that starts each article (1 or 2).
+        dry_run: Validate and return preview metadata without writing a file.
+        toc_mode: Insert a static, unpaged contents list with `static_unpaged`
+            or omit it with `none`.
+        contents_title: Non-blank title for the static contents list.
+
+    Returns:
+        Preview digest, article and part counts, layout, paths, and warnings.
+        A write result also includes the output SHA-256.
+
+    Raises:
+        ValueError: The plan, options, source structure, or destination fails
+            validation, the preview digest differs, or output verification fails.
+    """
     if not isinstance(dry_run, bool):
         raise ValueError("dry_run must be a boolean")
     if toc_mode not in {"none", "static_unpaged"}:
@@ -98,6 +126,7 @@ def assemble(
 
 
 def _destination(source: Path, output_path: str | None) -> Path | None:
+    """Resolve an optional destination and require a new DOCX path."""
     if output_path is None:
         return None
     destination = Path(output_path).expanduser().resolve()
@@ -295,6 +324,7 @@ def _write_verified(
 def _preview_digest(
     plan: dict, destination: Path | None, toc_mode: str, contents_title: str
 ) -> str:
+    """Hash the resolved plan, source digest, destination, and contents options."""
     subject = {
         "source_sha256": plan["source_sha256"],
         "layout": plan["layout"],
@@ -318,6 +348,7 @@ def _preview_digest(
 
 
 def _paragraph_heading_level(paragraph) -> int | None:
+    """Recognize English and Turkish heading style names for levels 1–3."""
     name = paragraph.style.name.lower().replace(" ", "")
     for level in (1, 2, 3):
         if name in {f"heading{level}", f"başlık{level}"}:
@@ -326,6 +357,7 @@ def _paragraph_heading_level(paragraph) -> int | None:
 
 
 def _ensure_heading_styles(doc, style_type, pt, rgb):
+    """Apply assembly typography to heading styles, adding Heading 3 if needed."""
     if "Heading 3" not in doc.styles:
         style = doc.styles.add_style("Heading 3", style_type.PARAGRAPH)
         style.base_style = doc.styles["Heading 2"]
@@ -341,6 +373,7 @@ def _ensure_heading_styles(doc, style_type, pt, rgb):
 def _add_contents(
     doc, body, plan, contents_title, element_class, paragraph_class, style_type, pt, rgb
 ):
+    """Prepend styled contents paragraphs in plan order without page numbers."""
     heading = doc.styles.add_style("Book Contents Title", style_type.PARAGRAPH)
     heading.font.name = "Cambria"
     heading.font.size = pt(16)
