@@ -52,6 +52,35 @@ The JSON response contains `success: true` and a 1-based line and column in
 operations and entrypoints; each tool's documentation supplies its parameters
 and limits.
 
+## Where to go next
+
+- **Use a tool:** Read its local contract and example. **Extend one:** Read
+  its local instructions and tests; consult the
+  [tool](standards/TOOL_SPEC.md) or [skill](standards/SKILL_SPEC.md) contract
+  and [templates](templates/) only when changing the interface or adding a
+  capability. [Future improvements](FUTURE_IMPROVEMENTS.md) is for roadmap work.
+- **Work with code or graphs:** See [semantic AST](file-tools/semantic_ast/README.md),
+  [semantic cards](file-tools/semantic_cards/README.md), and the distinct
+  [CFG](file-tools/semantic_cfg/README.md), [DFG](file-tools/semantic_dfg/README.md),
+  and [CPG](file-tools/semantic_cpg/README.md) analyses. The
+  [Semantic Observatory UI](file-tools/semantic_observatory_ui/README.md) lets
+  you explore saved analysis JSON. The
+  [semantic graph viewer](visual-tools/semantic_graph_viewer/README.md) opens
+  v0.1.0 graphs from [semantic_graph](file-tools/semantic_graph/README.md).
+- **Turn research into a graph:** Follow the experimental
+  [notes_to_semantic_graph workflow](skills/notes_to_semantic_graph/README.md)
+  to construct and review a source-grounded graph.
+- **Audit a manuscript:** Start with the [book-editing guide](book-editing-tools/README.md).
+  Its tools report evidence and uncertainty; editorial decisions remain with
+  the user or agent.
+- **Explore context:** [Experiments](experiments/README.md),
+  [playground](agent-playground/README.md), and [memory](memory/README.md)
+  record prototypes, examples, and research. For documentation work, see the
+  [documentation principles](memory/procedural/DOCUMENTATION_PRINCIPLES.md).
+
+The registry labels tools `experimental`, including tested ones; it does not
+promise cross-version API stability.
+
 ## Tools at a glance
 
 These are the registered capabilities. The indented AST tools can also be
@@ -102,34 +131,5 @@ test suites, and checks registry consistency. CI runs the same command on
 Python 3.11 and 3.12. To apply Ruff's safe fixes and formatting separately, run
 `uv run --locked ruff check --fix .` and `uv run --locked ruff format .`.
 The graph viewer and the ISBN package's Python 3.9 baseline have separate CI jobs.
-
-## Where to go next
-
-- **Use a tool:** Read its local contract and example. **Extend one:** Read
-  its local instructions and tests; consult the
-  [tool](standards/TOOL_SPEC.md) or [skill](standards/SKILL_SPEC.md) contract
-  and [templates](templates/) only when changing the interface or adding a
-  capability. [Future improvements](FUTURE_IMPROVEMENTS.md) is for roadmap work.
-- **Work with code or graphs:** See [semantic AST](file-tools/semantic_ast/README.md),
-  [semantic cards](file-tools/semantic_cards/README.md), and the distinct
-  [CFG](file-tools/semantic_cfg/README.md), [DFG](file-tools/semantic_dfg/README.md),
-  and [CPG](file-tools/semantic_cpg/README.md) analyses. The
-  [Semantic Observatory UI](file-tools/semantic_observatory_ui/README.md) lets
-  you explore saved analysis JSON. The
-  [semantic graph viewer](visual-tools/semantic_graph_viewer/README.md) opens
-  v0.1.0 graphs from [semantic_graph](file-tools/semantic_graph/README.md).
-- **Turn research into a graph:** Follow the experimental
-  [notes_to_semantic_graph workflow](skills/notes_to_semantic_graph/README.md)
-  to construct and review a source-grounded graph.
-- **Audit a manuscript:** Start with the [book-editing guide](book-editing-tools/README.md).
-  Its tools report evidence and uncertainty; editorial decisions remain with
-  the user or agent.
-- **Explore context:** [Experiments](experiments/README.md),
-  [playground](agent-playground/README.md), and [memory](memory/README.md)
-  record prototypes, examples, and research. For documentation work, see the
-  [documentation principles](memory/procedural/DOCUMENTATION_PRINCIPLES.md).
-
-The registry labels tools `experimental`, including tested ones; it does not
-promise cross-version API stability.
 
 The repository is licensed under the [MIT License](LICENSE).
