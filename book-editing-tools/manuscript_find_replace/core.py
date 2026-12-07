@@ -14,10 +14,12 @@ W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
 def digest(data):
+    """Return the SHA-256 hex digest of the supplied bytes."""
     return hashlib.sha256(data).hexdigest()
 
 
 def search_token(source_sha256, query):
+    """Bind an exact query to a source digest using a deterministic token."""
     return digest(
         json.dumps(
             [source_sha256, query], ensure_ascii=False, separators=(",", ":")
@@ -26,7 +28,11 @@ def search_token(source_sha256, query):
 
 
 def _docx_segments(xml):
-    """Return safe adjacent text nodes; retain byte offsets for minimal XML edits."""
+    """Group adjacent editable text nodes and retain their XML byte offsets.
+
+    Exclude paragraphs flagged for unsupported structure and return their
+    count alongside the eligible segments.
+    """
     if xml.startswith((b"\xff\xfe", b"\xfe\xff")) or b"<!DOCTYPE" in xml.upper():
         raise ValueError("Only UTF-8 DOCX XML without DTD is supported")
     parser = expat.ParserCreate(namespace_separator="}")
@@ -46,6 +52,7 @@ def _docx_segments(xml):
         current = None
 
     def start(name, attrs):
+        """Track field boundaries and record byte offsets for editable text."""
         nonlocal token, current, para, field_depth
         parent = stack[-1] if stack else ""
         if name == W + "p":
@@ -101,6 +108,7 @@ def _docx_segments(xml):
             token["text"] += data
 
     def end(name):
+        """Close the current text node or paragraph segment at its boundary."""
         nonlocal token, current
         if name == W + "t" and token is not None:
             token["end"] = parser.CurrentByteIndex
@@ -121,6 +129,7 @@ def _docx_segments(xml):
 
 
 def _load(path):
+    """Read source bytes and searchable segments from Markdown or DOCX."""
     p = Path(path)
     if p.suffix.lower() not in (".md", ".docx"):
         raise ValueError("Only .md and .docx files are supported")
@@ -144,6 +153,7 @@ def _load(path):
 
 
 def _matches(segments, query):
+    """Find non-overlapping matches with one-based IDs in scan order."""
     matches = []
     for si, seg in enumerate(segments):
         text = "".join(n["text"] for n in seg["nodes"])
@@ -169,6 +179,7 @@ def _matches(segments, query):
 
 
 def _validate_query(query):
+    """Require a non-empty string with only tab or line-ending control characters."""
     if not isinstance(query, str) or not query:
         raise ValueError("query must be a non-empty string")
     if any(ord(c) < 32 and c not in "\t\n\r" for c in query):
@@ -176,6 +187,21 @@ def _validate_query(query):
 
 
 def search(path, query):
+    """Find case-sensitive, non-overlapping literal matches without editing.
+
+    DOCX search covers ordinary text runs in main-document paragraphs and
+    tables. Paragraphs flagged for unsupported structures are skipped and
+    counted in the warnings. A match can span adjacent runs in one paragraph.
+
+    Args:
+        path: UTF-8 Markdown or a DOCX with UTF-8 document XML.
+        query: Non-empty literal text to find.
+
+    Returns:
+        Match count, one-based match IDs, surrounding text, and locations
+        as one-based Markdown lines or DOCX paragraph indexes, plus the
+        source SHA-256, search token, and warnings for the caller to review.
+    """
     _validate_query(query)
     p, data, segments, unsafe = _load(path)
     found = _matches(segments, query)
@@ -213,6 +239,31 @@ def replace(
     match_ids,
     output_path,
 ):
+    """Apply selected literal replacements to a new manuscript file.
+
+    Recheck the search digest, token, and total match count before editing.
+    DOCX replacements across adjacent runs inherit the first run's formatting.
+    The source is left intact and the destination is created exclusively.
+
+    Args:
+        path: Source file used for the search.
+        query: Exact query used for the search.
+        replacement: Text to insert. An empty string deletes the match.
+            DOCX replacements cannot contain tabs or line breaks.
+        source_sha256: Source digest returned by `search`.
+        search_token: Token returned by `search` for that source and query.
+        expected_count: Total match count from `search`, which must be positive.
+        match_ids: Non-empty list of unique, one-based match IDs to replace.
+        output_path: New path with the same extension as the source.
+
+    Returns:
+        Output path and digest, source digest, selected IDs and replacement
+        count, and the number of unsupported DOCX paragraphs skipped.
+
+    Raises:
+        ValueError: The source or replacement is unsupported, the search
+            details no longer match, or the destination is invalid or exists.
+    """
     _validate_query(query)
     if not isinstance(replacement, str):
         raise ValueError("replacement must be a string")

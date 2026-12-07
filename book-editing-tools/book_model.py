@@ -1,4 +1,4 @@
-"""Small internal model for books with or without parts.
+"""Represent manuscript articles and caller-authored plans during validation.
 
 Public tool requests and results remain JSON-compatible dictionaries.
 """
@@ -13,6 +13,8 @@ ArticleReference = int | str
 
 @dataclass(frozen=True)
 class Article:
+    """An inventory article's source ordinal, title, and date metadata."""
+
     ordinal: int
     title: str
     date: str | None
@@ -20,9 +22,11 @@ class Article:
 
     @classmethod
     def from_inventory(cls, item: dict) -> Article:
+        """Extract the identity and date fields used in plan validation."""
         return cls(item["ordinal"], item["title"], item["date"], item["date_status"])
 
     def as_dict(self) -> dict:
+        """Serialize the article fields included in a resolved plan."""
         return {
             "ordinal": self.ordinal,
             "title": self.title,
@@ -33,12 +37,16 @@ class Article:
 
 @dataclass(frozen=True)
 class Part:
+    """A titled book division with article references in the requested order."""
+
     title: str
     references: tuple[ArticleReference, ...]
 
 
 @dataclass(frozen=True)
 class BookPlan:
+    """A requested article order, optionally organized into titled parts."""
+
     parts: tuple[Part, ...] | None = None
     articles: tuple[ArticleReference, ...] | None = None
 
@@ -49,6 +57,17 @@ class BookPlan:
         parts: list[dict] | None = None,
         articles: list[ArticleReference] | None = None,
     ) -> BookPlan:
+        """Parse one non-empty layout for later reference resolution.
+
+        Args:
+            parts: Ordered mappings with a non-blank `title` and a non-empty
+                `articles` list for each part.
+            articles: Ordered article references for a flat plan.
+
+        Raises:
+            ValueError: Both or neither layout is provided, or the selected
+                layout has an invalid shape.
+        """
         if (parts is None) == (articles is None):
             raise ValueError("Provide exactly one of parts or articles")
         if articles is not None:
@@ -73,9 +92,11 @@ class BookPlan:
 
     @property
     def layout(self) -> str:
+        """Return the result layout label, `parts` or `flat`."""
         return "parts" if self.parts is not None else "flat"
 
     def groups(self) -> tuple[Part, ...]:
+        """Return ordered parts, using a single untitled group for a flat plan."""
         if self.parts is not None:
             return self.parts
         return (Part("", self.articles or ()),)

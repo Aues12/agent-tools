@@ -1,4 +1,4 @@
-"""JSON and Python entrypoint for chronology_audit."""
+"""Expose the manuscript date-order audit to Python and stdin JSON callers."""
 
 from pathlib import Path
 import sys
@@ -8,6 +8,11 @@ from common import cli, run_request
 
 
 def run(payload: dict) -> dict:
+    """Return date inversions and undated articles in the shared response envelope.
+
+    Use `chronology_audit` as the request operation and supply the manuscript
+    and audit options in `params`.
+    """
     return run_request("chronology_audit", payload)
 
 

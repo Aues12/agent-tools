@@ -1,4 +1,4 @@
-"""JSON and Python entrypoint for edition_diff."""
+"""Expose manuscript edition comparison to Python and stdin JSON callers."""
 
 from pathlib import Path
 import sys
@@ -8,6 +8,11 @@ from common import cli, run_request
 
 
 def run(payload: dict) -> dict:
+    """Return article differences between editions in the shared response envelope.
+
+    Use `edition_diff` as the request operation and supply both source paths
+    and any article heading levels in `params`.
+    """
     return run_request("edition_diff", payload)
 
 

@@ -1,4 +1,4 @@
-"""JSON and Python entrypoint for chapter_plan validation."""
+"""Expose chapter plan validation to Python and stdin JSON callers."""
 
 from pathlib import Path
 import json
@@ -9,6 +9,11 @@ from chapter_plan_core import validate_plan
 
 
 def run(payload: dict) -> dict:
+    """Validate the plan in a `chapter_plan` request's `params` mapping.
+
+    The response wraps the validation report. Inspect `result.valid` for
+    editorial validity even when the request succeeded.
+    """
     try:
         if (
             not isinstance(payload, dict)
