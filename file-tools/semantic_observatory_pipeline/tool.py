@@ -21,7 +21,9 @@ _OPERATIONS = {"analyze_source", "analyze_file", "adapt_for_ui", "attach_recogni
 
 def _load_role_rules(path: str | Path | None = None) -> dict[str, Any]:
     """Read and validate the editable role definitions before classification."""
-    rules_path = Path(path) if path is not None else _TOOL_DIR / "role-definition-rules.json"
+    rules_path = (
+        Path(path) if path is not None else _TOOL_DIR / "role-definition-rules.json"
+    )
     rules = json.loads(rules_path.read_text(encoding="utf-8"))
     if not isinstance(rules, dict) or rules.get("version") != 1:
         raise ValueError("role rules require version 1")
@@ -37,16 +39,23 @@ def _load_role_rules(path: str | Path | None = None) -> dict[str, Any]:
             raise ValueError(f"role rules require {field}")
     keyword_rules = rules.get("keywordRules")
     if not isinstance(keyword_rules, list) or any(
-        not isinstance(rule, dict) or not isinstance(rule.get("role"), str)
-        or not isinstance(rule.get("keywords"), list) or not rule["keywords"]
+        not isinstance(rule, dict)
+        or not isinstance(rule.get("role"), str)
+        or not isinstance(rule.get("keywords"), list)
+        or not rule["keywords"]
         or any(not isinstance(word, str) or not word for word in rule["keywords"])
         for rule in keyword_rules
     ):
         raise ValueError("role rules require keywordRules with roles and keywords")
     roles = set(rules["kindRoles"].values()) | set(rules["statementRoles"].values())
-    roles.update(rules[field] for field in ("statementFallback", "functionFallback", "otherFallback"))
+    roles.update(
+        rules[field]
+        for field in ("statementFallback", "functionFallback", "otherFallback")
+    )
     roles.update(rule["role"] for rule in keyword_rules)
-    if any(rules["phaseByRole"].get(role) not in rules["phaseSymbols"] for role in roles):
+    if any(
+        rules["phaseByRole"].get(role) not in rules["phaseSymbols"] for role in roles
+    ):
         raise ValueError("every role requires a phase with a symbol")
     return rules
 
@@ -90,6 +99,8 @@ _semantic_cpg = _load_module(
     "semantic_observatory_pipeline_semantic_cpg",
     _TOOL_DIR.parent / "semantic_cpg" / "tool.py",
 )
+
+
 def analyze_source(
     source: str,
     path: str | None = None,
@@ -198,7 +209,10 @@ def attach_recognition(
     analysis: Mapping[str, Any], recognition: Mapping[str, Any]
 ) -> dict[str, Any]:
     """Attach agent-authored function interpretations without changing observations."""
-    if not isinstance(analysis, Mapping) or analysis.get("type") != "semantic_observatory_analysis":
+    if (
+        not isinstance(analysis, Mapping)
+        or analysis.get("type") != "semantic_observatory_analysis"
+    ):
         raise ValueError("analysis must be a semantic_observatory_analysis result")
     source = analysis.get("source")
     ui = analysis.get("ui")
@@ -210,8 +224,10 @@ def attach_recognition(
     ):
         raise ValueError("analysis must contain source, artifacts, and ui records")
     content_hash = source.get("contentHash")
-    if not isinstance(content_hash, str) or len(content_hash) != 64 or any(
-        character not in "0123456789abcdef" for character in content_hash
+    if (
+        not isinstance(content_hash, str)
+        or len(content_hash) != 64
+        or any(character not in "0123456789abcdef" for character in content_hash)
     ):
         raise ValueError("analysis.source.contentHash must be a SHA-256 hex digest")
     cards = ui.get("semanticCards")
@@ -221,7 +237,8 @@ def attach_recognition(
     ):
         raise ValueError("analysis.ui.semanticCards must contain identified cards")
     if "recognition" in analysis or any(
-        card.get("recognition") and (
+        card.get("recognition")
+        and (
             not isinstance(card["recognition"], Mapping)
             or card["recognition"].get("method") != "name_heuristic"
         )
@@ -231,12 +248,15 @@ def attach_recognition(
     if not isinstance(recognition, Mapping):
         raise TypeError("recognition must be an object")
     if recognition.get("sourceHash") != source.get("contentHash"):
-        raise ValueError("recognition.sourceHash must match analysis.source.contentHash")
+        raise ValueError(
+            "recognition.sourceHash must match analysis.source.contentHash"
+        )
     functions = recognition.get("functions")
     if not isinstance(functions, Mapping):
         raise ValueError("recognition.functions must be an object")
     function_ids = {
-        card.get("id") for card in cards
+        card.get("id")
+        for card in cards
         if isinstance(card, Mapping) and card.get("kind") == "function"
     }
     for card_id, record in functions.items():
@@ -253,7 +273,10 @@ def attach_recognition(
     result["recognition"] = {
         "sourceHash": source["contentHash"],
         "functions": {
-            card_id: {field: functions[card_id][field].strip() for field in ("role", "description", "basis")}
+            card_id: {
+                field: functions[card_id][field].strip()
+                for field in ("role", "description", "basis")
+            }
             for card_id in functions
         },
     }
@@ -406,7 +429,9 @@ def _adapt_card(
     phase = classification["phase"]["value"]
     trace = card.get("trace") if isinstance(card.get("trace"), Mapping) else {}
     detail = card.get("detail") if isinstance(card.get("detail"), Mapping) else {}
-    source_description = detail.get("docstring") if isinstance(detail.get("docstring"), str) else None
+    source_description = (
+        detail.get("docstring") if isinstance(detail.get("docstring"), str) else None
+    )
     path = _string(trace.get("path"), "")
     qualified_name = _string(
         card.get("qualified_name"), _string(card.get("id"), "card")
@@ -608,14 +633,21 @@ def _classify_card(card: Mapping[str, Any], rules: Mapping[str, Any]) -> dict[st
         basis = "statement_title"
     else:
         candidates = [
-            {"value": rule["role"], "keywords": [word for word in rule["keywords"] if word in title]}
+            {
+                "value": rule["role"],
+                "keywords": [word for word in rule["keywords"] if word in title],
+            }
             for rule in rules["keywordRules"]
             if any(word in title for word in rule["keywords"])
         ]
         role = (
             candidates[0]["value"]
             if candidates
-            else (rules["functionFallback"] if kind == "function" else rules["otherFallback"])
+            else (
+                rules["functionFallback"]
+                if kind == "function"
+                else rules["otherFallback"]
+            )
         )
         basis = "title_substring" if candidates else "fallback"
     return {

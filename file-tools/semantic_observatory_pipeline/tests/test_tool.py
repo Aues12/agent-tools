@@ -19,19 +19,27 @@ spec.loader.exec_module(tool)
 
 class SemanticObservatoryPipelineTests(unittest.TestCase):
     def test_custom_role_rules_change_display_labels(self):
-        rules = json.loads((TOOL_PATH.parent / "role-definition-rules.json").read_text())
+        rules = json.loads(
+            (TOOL_PATH.parent / "role-definition-rules.json").read_text()
+        )
         rules["keywordRules"].insert(0, {"role": "Builder", "keywords": ["read"]})
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "role-definition-rules.json"
             path.write_text(json.dumps(rules), encoding="utf-8")
-            result = tool.analyze_source("def read_value():\n    return 1\n", rules_path=path)
-            card = next(c for c in result["ui"]["semanticCards"] if c["kind"] == "function")
+            result = tool.analyze_source(
+                "def read_value():\n    return 1\n", rules_path=path
+            )
+            card = next(
+                c for c in result["ui"]["semanticCards"] if c["kind"] == "function"
+            )
             self.assertEqual(card["role"], "Builder")
             self.assertEqual(card["phase"], "Manifestation")
             rules["phaseByRole"].pop("Builder")
             path.write_text(json.dumps(rules), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "every role requires a phase"):
-                tool.analyze_source("def read_value():\n    return 1\n", rules_path=path)
+                tool.analyze_source(
+                    "def read_value():\n    return 1\n", rules_path=path
+                )
 
     def test_attach_recognition_keeps_observations_and_source_description(self):
         source = '''def mystery(value):
@@ -41,14 +49,19 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
 '''
         analysis = tool.analyze_source(source, path="sample.py")
         before = copy.deepcopy(analysis)
-        result = tool.attach_recognition(analysis, {
-            "sourceHash": analysis["source"]["contentHash"],
-            "functions": {"function:sample.mystery": {
-                "role": "Transformer",
-                "description": "Doubles the supplied value.",
-                "basis": "The return expression multiplies value by two.",
-            }},
-        })
+        result = tool.attach_recognition(
+            analysis,
+            {
+                "sourceHash": analysis["source"]["contentHash"],
+                "functions": {
+                    "function:sample.mystery": {
+                        "role": "Transformer",
+                        "description": "Doubles the supplied value.",
+                        "basis": "The return expression multiplies value by two.",
+                    }
+                },
+            },
+        )
         self.assertEqual(analysis, before)
         card = next(c for c in result["ui"]["semanticCards"] if c["kind"] == "function")
         self.assertEqual(card["name"], "mystery")
@@ -59,9 +72,16 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
             card["sourceDescription"],
             ast.get_docstring(ast.parse(source).body[0], clean=False),
         )
-        self.assertEqual(card["recognition"]["basis"], "The return expression multiplies value by two.")
-        self.assertNotIn("recognition", result["artifacts"]["semantic_cards"]["cards"][0])
-        self.assertEqual(result["recognition"]["functions"][card["id"]]["role"], "Transformer")
+        self.assertEqual(
+            card["recognition"]["basis"],
+            "The return expression multiplies value by two.",
+        )
+        self.assertNotIn(
+            "recognition", result["artifacts"]["semantic_cards"]["cards"][0]
+        )
+        self.assertEqual(
+            result["recognition"]["functions"][card["id"]]["role"], "Transformer"
+        )
 
     def test_attach_recognition_rejects_wrong_source_or_card(self):
         analysis = tool.analyze_source("def parse_value(value):\n    return value\n")
@@ -69,16 +89,37 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sourceHash"):
             tool.attach_recognition(analysis, {"sourceHash": "wrong", "functions": {}})
         with self.assertRaisesRegex(ValueError, "unknown function card"):
-            tool.attach_recognition(analysis, {
-                "sourceHash": analysis["source"]["contentHash"],
-                "functions": {"missing": {"role": "Parser", "description": "Parses.", "basis": "Code."}},
-            })
-        response = tool.run({"operation": "attach_recognition", "params": {
-            "analysis": analysis,
-            "recognition": {"sourceHash": analysis["source"]["contentHash"], "functions": {
-                "function:uploaded.parse_value": {"role": "Parser", "description": "", "basis": "Code."}
-            }},
-        }})
+            tool.attach_recognition(
+                analysis,
+                {
+                    "sourceHash": analysis["source"]["contentHash"],
+                    "functions": {
+                        "missing": {
+                            "role": "Parser",
+                            "description": "Parses.",
+                            "basis": "Code.",
+                        }
+                    },
+                },
+            )
+        response = tool.run(
+            {
+                "operation": "attach_recognition",
+                "params": {
+                    "analysis": analysis,
+                    "recognition": {
+                        "sourceHash": analysis["source"]["contentHash"],
+                        "functions": {
+                            "function:uploaded.parse_value": {
+                                "role": "Parser",
+                                "description": "",
+                                "basis": "Code.",
+                            }
+                        },
+                    },
+                },
+            }
+        )
         self.assertFalse(response["success"])
         self.assertEqual(analysis, before)
 
