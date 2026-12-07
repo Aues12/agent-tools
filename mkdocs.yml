@@ -1,0 +1,17 @@
+site_name: agent-tools
+repo_url: https://github.com/Aues12/agent-tools
+
+theme: readthedocs
+
+nav:
+  - Home: index.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths:
+            - book-editing-tools
+          options:
+            docstring_style: google

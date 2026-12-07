@@ -21,6 +21,10 @@ dev = [
     "pytest",
     "ruff==0.15.12",
 ]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocstrings[python]",
+]
 
 [tool.uv]
 package = false
