@@ -8,6 +8,10 @@ nav:
   - Overview:
       - Introduction: overview/index.md
       - Design Philosophy: overview/design-philosophy.md
+  - Getting Started:
+      - Installation: getting-started/installation.md
+      - First Tool Call: getting-started/first-tool-call.md
+      - Discovering Tools: getting-started/discovering-tools.md
 
 plugins:
   - search
