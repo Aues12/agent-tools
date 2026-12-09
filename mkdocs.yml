@@ -4,7 +4,9 @@ repo_url: https://github.com/Aues12/agent-tools
 theme: readthedocs
 
 nav:
-  - Home: index.md
+  - Overview:
+      - Introduction: overview/index.md
+      - Design Philosophy: overview/design-philosophy.md
 
 plugins:
   - search
