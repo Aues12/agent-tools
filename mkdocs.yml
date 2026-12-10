@@ -19,6 +19,9 @@ nav:
       - Skill Contracts: architecture/skill-contracts.md
       - Registry: architecture/registry.md
 
+  - Development:
+      - Tool Documentation Template: development/tool-documentation-template.md
+
 plugins:
   - search
   - mkdocstrings:
