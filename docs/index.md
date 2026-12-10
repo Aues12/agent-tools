@@ -15,6 +15,13 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 - [First Tool Call](getting-started/first-tool-call.md) — Execute a tool and inspect its response.
 - [Discovering Tools](getting-started/discovering-tools.md) — Find tools relevant to your task.
 
+## Architecture
+
+- [System Architecture](architecture/system-architecture.md) — Explore the repository organization and component relationships.
+- [Tool Contracts](architecture/tool-contracts.md) — Understand interfaces, operations, parameters, and declared behaviour.
+- [Skill Contracts](architecture/skill-contracts.md) — Understand workflows and validation criteria.
+- [Registry](architecture/registry.md) — Explore discovery metadata and registry synchronization.
+
 ## Project Status
 
 The project and its documentation are under active development.
