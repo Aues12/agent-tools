@@ -69,7 +69,7 @@ The module representation includes structural information such as:
 ## Related Tools
 
 - [Compression](compression.md) reduces semantic AST structures.
-- Call Graph extracts local call relationships.
+- [Call Graph](call-graph.md) extracts local call relationships.
 
 ## Further Reading
 

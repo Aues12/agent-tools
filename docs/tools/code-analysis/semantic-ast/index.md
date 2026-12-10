@@ -21,7 +21,7 @@ It acts as a dispatcher, exposing the capabilities of independently implemented 
 | --- | --- |
 | [AST Parsing](ast-parsing.md) | Construct normalized semantic AST trees. |
 | [Compression](compression.md) | Reduce trees to selected semantic information. |
-| Call Graph | Extract local function call relationships. |
+| [Call Graph](call-graph.md) | Extract local function call relationships. |
 
 Compression and Call Graph consume semantic AST structures produced by AST Parsing.
 
