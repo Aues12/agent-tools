@@ -28,6 +28,9 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 - [Copy Paste](tools/file-operations/copy-paste.md) — Read, locate, extract, and insert text.
 - [Rename Files](tools/file-operations/rename-files.md) — Preview and apply filename replacements.
 
+- [AST Dump](tools/code-analysis/ast-dump.md) — Inspect native Python AST representations.
+- [Semantic AST](tools/code-analysis/semantic-ast/index.md) — Parse and analyze normalized code structures.
+
 ## Project Status
 
 The project and its documentation are under active development.

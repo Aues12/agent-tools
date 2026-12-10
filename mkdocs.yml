@@ -25,6 +25,13 @@ nav:
           - Copy Paste: tools/file-operations/copy-paste.md
           - Rename Files: tools/file-operations/rename-files.md
 
+      - Code Analysis:
+          - AST Dump: tools/code-analysis/ast-dump.md
+          - Semantic AST:
+              - Overview: tools/code-analysis/semantic-ast/index.md
+              - AST Parsing: tools/code-analysis/semantic-ast/ast-parsing.md
+              - Compression: tools/code-analysis/semantic-ast/compression.md
+
   - Development:
       - Tool Documentation Template: development/tool-documentation-template.md
 
