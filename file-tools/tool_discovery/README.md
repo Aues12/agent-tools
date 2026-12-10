@@ -1,8 +1,9 @@
 # tool_discovery
 
 Read-only discovery over `registry/tool_registry.json` and registered tools'
-`SKILL.yaml` files. Results retain registry order; no relevance ranking or
-task-to-tool recommendation is performed. Registry entries define the catalog
+`SKILL.yaml` files. Listing and capability-only searches retain registry order. Keyword searches
+order eligible tools by lexical coverage, preserving registry order for ties.
+No semantic relevance assessment or task-to-tool recommendation is performed. Registry entries define the catalog
 and access surfaces. Local metadata supplies purpose, parameter contracts, and
 side effects. Disagreements appear in `issues`.
 
