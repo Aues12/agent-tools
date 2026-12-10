@@ -13,6 +13,9 @@ nav:
       - First Tool Call: getting-started/first-tool-call.md
       - Discovering Tools: getting-started/discovering-tools.md
 
+  - Architecture:
+      - System Architecture: architecture/system-architecture.md
+
 plugins:
   - search
   - mkdocstrings:
