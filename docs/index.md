@@ -22,6 +22,12 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 - [Skill Contracts](architecture/skill-contracts.md) — Understand workflows and validation criteria.
 - [Registry](architecture/registry.md) — Explore discovery metadata and registry synchronization.
 
+## Tools
+
+- [Tool Discovery](tools/file-operations/tool-discovery.md) — Discover registered tools and inspect their contracts.
+- [Copy Paste](tools/file-operations/copy-paste.md) — Read, locate, extract, and insert text.
+- [Rename Files](tools/file-operations/rename-files.md) — Preview and apply filename replacements.
+
 ## Project Status
 
 The project and its documentation are under active development.

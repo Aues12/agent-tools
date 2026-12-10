@@ -57,7 +57,7 @@ Each tool page should be understandable independently, with links to relevant pr
 
 - Derive operations, interfaces, parameters, and declared behaviour from the current local contract and implementation.
 - Include only supported interfaces.
-- Prefer minimal working examples and verify them where possible.
+- Provide simple, executable usage examples. Verify them if possible.
 - Distinguish implemented behaviour from planned capabilities.
 - Report relevant limitations and unverified examples.
 - Keep links and navigation consistent with the repository structure.

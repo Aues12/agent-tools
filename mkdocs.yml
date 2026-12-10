@@ -19,6 +19,12 @@ nav:
       - Skill Contracts: architecture/skill-contracts.md
       - Registry: architecture/registry.md
 
+  - Tools:
+      - File Operations:
+          - Tool Discovery: tools/file-operations/tool-discovery.md
+          - Copy Paste: tools/file-operations/copy-paste.md
+          - Rename Files: tools/file-operations/rename-files.md
+
   - Development:
       - Tool Documentation Template: development/tool-documentation-template.md
 
