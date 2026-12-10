@@ -16,6 +16,7 @@ nav:
   - Architecture:
       - System Architecture: architecture/system-architecture.md
       - Tool Contracts: architecture/tool-contracts.md
+      - Skill Contracts: architecture/skill-contracts.md
 
 plugins:
   - search
