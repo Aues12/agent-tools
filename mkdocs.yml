@@ -32,6 +32,7 @@ nav:
               - AST Parsing: tools/code-analysis/semantic-ast/ast-parsing.md
               - Compression: tools/code-analysis/semantic-ast/compression.md
               - Call Graph: tools/code-analysis/semantic-ast/call-graph.md
+          - Semantic Cards: tools/code-analysis/semantic-cards.md
 
   - Development:
       - Tool Documentation Template: development/tool-documentation-template.md
