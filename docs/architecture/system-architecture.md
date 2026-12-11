@@ -41,6 +41,10 @@ Standards
     ├── specify ──► Tool Contracts
     └── specify ──► Skill Contracts
 
+Contracts
+    ├── describe ──► Tools
+    └── describe ──► Skills
+
 Registry
     ├── indexes ──► Tools
     └── indexes ──► Skills
@@ -53,7 +57,7 @@ Meta Tools
     └── synchronize ──► Registry
 ```
 
-![Core architectural relationships among standards, contracts, registry, tools, skills, and meta tools.](images/component-relationships.svg)
+![Core architectural relationships among standards, contracts, registry, tools, and skills.](images/component-relationships.svg)
 
 These relationships describe the architectural organization of the repository, rather than a mandatory execution sequence.
 
