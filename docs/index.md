@@ -32,6 +32,7 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 - [Semantic AST](tools/code-analysis/semantic-ast/index.md) — Parse and analyze normalized code structures.
 - [Semantic Cards](tools/code-analysis/semantic-cards.md) — Navigate localized code representations and relationships.
 - [Semantic CFG](tools/code-analysis/semantic-cfg.md) — Analyze local control flow within functions.
+- [Semantic DFG](tools/code-analysis/semantic-dfg.md) — Analyze local value dependencies and transformations.
 
 ## Project Status
 
