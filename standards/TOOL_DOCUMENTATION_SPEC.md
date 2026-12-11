@@ -53,6 +53,26 @@ Simple tools may be documented on a single page. More complex tools may use subo
 
 Each tool page should be understandable independently, with links to relevant prerequisites and related components.
 
+## Visual Documentation
+
+Use diagrams when they materially improve understanding.
+
+Diagrams may be used to illustrate:
+
+- Architectural relationships.
+- Transformations between representations.
+- Distinctions between related concepts.
+
+Prefer SVG for static diagrams.
+
+Prefer simplicity and clarity over visual complexity.
+
+Visual documentation should follow the same principles of progressive disclosure as textual documentation. Each diagram should match the abstraction level of the section in which it appears.
+
+Avoid decorative, redundant, or unnecessarily detailed diagrams.
+
+Diagrams are encouraged where useful, but are not mandatory.
+
 ## Accuracy and Validation
 
 - Derive operations, interfaces, parameters, and declared behaviour from the current local contract and implementation.
