@@ -33,6 +33,7 @@ nav:
               - Compression: tools/code-analysis/semantic-ast/compression.md
               - Call Graph: tools/code-analysis/semantic-ast/call-graph.md
           - Semantic Cards: tools/code-analysis/semantic-cards.md
+          - Semantic CFG: tools/code-analysis/semantic-cfg.md
 
   - Development:
       - Tool Documentation Template: development/tool-documentation-template.md
