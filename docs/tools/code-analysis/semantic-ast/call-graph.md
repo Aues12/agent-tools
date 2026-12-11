@@ -69,6 +69,8 @@ For acyclic call relationships:
 - Leaf functions have level 1.
 - Calling functions have a level equal to one plus the maximum level of their local callees.
 
+![Acyclic call graph: main at level 3 calls process at level 2, which calls read and write at level 1.](../images/call-graph-levels.svg)
+
 Functions involved in a call cycle are grouped into a strongly connected component and assigned the same architectural level. During call tree rendering, repeated nodes along the current path are marked as cycles and traversal stops at that point.
 
 Grouping is used for level computation only; individual nodes and edges remain in the graph output.

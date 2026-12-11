@@ -25,6 +25,8 @@ It acts as a dispatcher, exposing the capabilities of independently implemented 
 
 Compression and Call Graph consume semantic AST structures produced by AST Parsing.
 
+![Python source is parsed into a semantic AST tree consumed by Compression and Call Graph.](../images/semantic-ast-architecture.svg)
+
 Each sub-tool remains independently testable.
 
 ## Operations

@@ -112,6 +112,8 @@ For JSON-based invocation, the caller constructs a request using the operation n
 
 The remaining optional parameters use their declared defaults.
 
+![Tool access, operation selection, parameters, and implementation.](images/tool-invocation.svg)
+
 ## Side Effects
 
 A contract explicitly declares whether a tool reads or modifies external resources.

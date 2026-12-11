@@ -76,6 +76,8 @@ steps:
   - Review
 ```
 
+![Example workflow: Explore, Model, Construct, Validate, Review.](images/example-workflow.svg)
+
 In the full contract, each step contains detailed procedural instructions, and the validation section defines structural, evidential, and domain-specific checks.
 
 ## Procedural Instructions

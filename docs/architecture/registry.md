@@ -100,6 +100,8 @@ The registry provides an overview of available components without requiring call
 
 When additional information is needed, the caller can consult the corresponding local contract.
 
+![Tool discovery through registry, local contract, and implementation.](images/registry-discovery.svg)
+
 ## Registry Synchronization
 
 The `registry_sync` meta tool synchronizes discoverable tool metadata with the corresponding local contracts.

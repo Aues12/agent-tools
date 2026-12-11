@@ -53,6 +53,8 @@ Meta Tools
     └── synchronize ──► Registry
 ```
 
+![Core architectural relationships among standards, contracts, registry, tools, skills, and meta tools.](images/component-relationships.svg)
+
 These relationships describe the architectural organization of the repository, rather than a mandatory execution sequence.
 
 ## Anatomy of a Tool
