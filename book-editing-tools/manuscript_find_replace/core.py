@@ -1,4 +1,15 @@
-"""Exact, guarded search and replacement for UTF-8 Markdown and DOCX body text."""
+"""Exact, guarded search and replacement for UTF-8 Markdown and DOCX body text.
+
+Design intent: separate discovery from editing, bind selected matches to
+the original source and query, and create a new file without overwriting
+the source.
+
+DOCX is treated as an archive of XML and related resources. The implementation
+uses pathlib for file access, zipfile and io.BytesIO for in-memory archive
+handling, Expat for XML structure and byte offsets, and hashlib for source
+verification. Targeted byte patches avoid reserializing the entire XML tree;
+unrelated archive member contents are copied into the new package.
+"""
 
 from __future__ import annotations
 
@@ -35,6 +46,8 @@ def _docx_segments(xml):
     """
     if xml.startswith((b"\xff\xfe", b"\xfe\xff")) or b"<!DOCTYPE" in xml.upper():
         raise ValueError("Only UTF-8 DOCX XML without DTD is supported")
+    # Namespace-aware parsing identifies Word structures independently of prefix.
+    # Expat also exposes byte positions needed for targeted XML patches.
     parser = expat.ParserCreate(namespace_separator="}")
 
     def xml_declaration(version, encoding, standalone):
@@ -47,6 +60,8 @@ def _docx_segments(xml):
     field_depth = 0
     unsafe = set()
 
+    # A segment boundary prevents matches from crossing paragraph or
+    # unsupported structural boundaries, while allowing adjacent text runs.
     def barrier():
         nonlocal current
         current = None
@@ -125,6 +140,8 @@ def _docx_segments(xml):
     parser.EndElementHandler = end
     parser.CharacterDataHandler = chars
     parser.Parse(xml, True)
+    # Exclude the entire paragraph even if an unsupported structure was
+    # discovered after an otherwise editable text run.
     return [s for s in segments if s["paragraph"] not in unsafe], len(unsafe)
 
 
@@ -141,6 +158,8 @@ def _load(path):
             [{"paragraph": None, "nodes": [{"text": data.decode("utf-8")}]}],
             0,
         )
+    # Read the main XML from the in-memory DOCX archive without extracting
+    # files to disk. The same source bytes are used for digest verification.
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             if z.namelist().count("word/document.xml") != 1:
@@ -283,6 +302,8 @@ def replace(
     ):
         raise ValueError("match_ids must be a non-empty list of unique integers")
     p, data, segments, unsafe = _load(path)
+    # Match IDs are meaningful only for the reviewed source and query.
+    # Recheck both and the total count before applying the explicit selection.
     if digest(data) != source_sha256:
         raise ValueError("Source changed since search; search again")
     if search_token != globals()["search_token"](source_sha256, query):
@@ -302,6 +323,7 @@ def replace(
     selected = [found[i - 1] for i in sorted(match_ids)]
     if p.suffix.lower() == ".md":
         text = data.decode("utf-8")
+        # Edit from right to left so earlier character offsets remain valid.
         for m in reversed(selected):
             text = text[: m["start"]] + replacement + text[m["end"] :]
         output = text.encode("utf-8")
@@ -313,6 +335,7 @@ def replace(
             for si in sorted({m["segment"] for m in selected}):
                 nodes = segments[si]["nodes"]
                 values = [n["text"] for n in nodes]
+                # Map character offsets in concatenated text back to Word runs.
                 offsets = []
                 x = 0
                 for value in values:
@@ -336,6 +359,7 @@ def replace(
                             values[first][:a] + replacement + values[first][b:]
                         )
                     else:
+                        # Keep run structure; inserted text inherits the first run.
                         values[first] = values[first][:a] + replacement
                         for i in range(first + 1, last):
                             values[i] = ""
@@ -368,12 +392,16 @@ def replace(
                         patches.append(
                             (n["start"], n["end"], escape(value).encode("utf-8"))
                         )
+            # Apply byte patches backwards to preserve unprocessed XML offsets.
             for a, b, v in sorted(patches, reverse=True):
                 xml = xml[:a] + v + xml[b:]
             try:
                 _docx_segments(xml)
             except expat.ExpatError as exc:
                 raise ValueError("Replacement produces invalid DOCX XML") from exc
+            # Rebuild the archive in memory, replacing only document.xml.
+            # Reuse ZipInfo records to retain applicable member metadata;
+            # other member contents are copied, not edited or reserialized.
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w") as dst:
                 dst.comment = src.comment
@@ -383,6 +411,7 @@ def replace(
                         xml if info.filename == "word/document.xml" else src.read(info),
                     )
             output = buf.getvalue()
+    # Exclusive creation enforces the no-overwrite rule at the write itself.
     try:
         with out.open("xb") as f:
             f.write(output)
