@@ -186,7 +186,7 @@ def _validate_query(query):
         raise ValueError("query contains invalid control characters")
 
 
-def search(path, query):
+def search(path: str, query: str) -> dict:
     """Find case-sensitive, non-overlapping literal matches without editing.
 
     DOCX search covers ordinary text runs in main-document paragraphs and
@@ -198,9 +198,9 @@ def search(path, query):
         query: Non-empty literal text to find.
 
     Returns:
-        Match count, one-based match IDs, surrounding text, and locations
-        as one-based Markdown lines or DOCX paragraph indexes, plus the
-        source SHA-256, search token, and warnings for the caller to review.
+        dict: Match count, one-based match IDs, surrounding text, and locations
+            as one-based Markdown lines or DOCX paragraph indexes, plus the
+            source SHA-256, search token, and warnings for the caller to review.
     """
     _validate_query(query)
     p, data, segments, unsafe = _load(path)
@@ -230,15 +230,15 @@ def search(path, query):
 
 
 def replace(
-    path,
-    query,
-    replacement,
-    source_sha256,
-    search_token,
-    expected_count,
-    match_ids,
-    output_path,
-):
+    path: str,
+    query: str,
+    replacement: str,
+    source_sha256: str,
+    search_token: str,
+    expected_count: int,
+    match_ids: list[int],
+    output_path: str,
+) -> dict:
     """Apply selected literal replacements to a new manuscript file.
 
     Recheck the search digest, token, and total match count before editing.
@@ -257,8 +257,8 @@ def replace(
         output_path: New path with the same extension as the source.
 
     Returns:
-        Output path and digest, source digest, selected IDs and replacement
-        count, and the number of unsupported DOCX paragraphs skipped.
+        dict: Output path and digest, source digest, selected IDs and replacement
+            count, and the number of unsupported DOCX paragraphs skipped.
 
     Raises:
         ValueError: The source or replacement is unsupported, the search
