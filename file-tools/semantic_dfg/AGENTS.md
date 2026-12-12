@@ -6,10 +6,6 @@
 
 Its purpose is to read Python source code and produce a simple, explicit Data Flow Graph.
 
-The first goal is not symbolic interpretation.
-
-The first goal is:
-
 ```txt
 Source Code
     ↓
@@ -44,19 +40,11 @@ semantic_view
 
 Start with plain data flow.
 
-Do not introduce phases, elements, rings, modalities, zodiacal correspondences, or archetypal operations in the first implementation.
-
 The first version must remain technically minimal and deterministic.
 
 ```txt
-Good:
 path → text → tree → cards
-
-Avoid for v1:
-Earth → Fire → Air → Water → Earth
 ```
-
-Symbolic and epistemic layers may be added later, after the base DFG is stable.
 
 ---
 
@@ -81,10 +69,9 @@ Out of scope for the first version:
 Interprocedural analysis
 Runtime behavior
 Dynamic imports
-Reflection
+Resolving attribute names chosen at runtime
 Class inheritance resolution
 Async execution semantics
-Symbolic phase inference
 Type inference
 Control-flow-sensitive precision
 ```
@@ -140,10 +127,10 @@ Example node:
 
 ```json
 {
-  "id": "parse_file:text",
+  "id": "function:parse_file.parse_file:binding:text",
   "name": "text",
   "kind": "binding",
-  "scope": "parse_file",
+  "scope": "parse_file.parse_file",
   "flow_level": 1,
   "depth": 1,
   "lineno": 2
@@ -180,8 +167,8 @@ Example edge:
 
 ```json
 {
-  "from": "parse_file:path",
-  "to": "parse_file:text",
+  "source": "function:parse_file.parse_file:parameter:path",
+  "target": "function:parse_file.parse_file:binding:text",
   "kind": "depends_on",
   "operation": "read_file",
   "lineno": 2
@@ -194,25 +181,29 @@ Example edge:
 
 The tool should emit JSON.
 
-Top-level format:
+Example success response for an empty source string:
 
 ```json
 {
   "success": true,
-  "tool": "semantic_dfg",
-  "version": "0.1.0",
+  "message": "Parsed Python source and built data-flow graph",
   "result": {
-    "file": "example.py",
-    "functions": [
-      {
-        "name": "parse_file",
-        "nodes": [],
-        "edges": [],
-        "returns": []
-      }
-    ]
+    "type": "data_flow_graph",
+    "language": "python",
+    "path": null,
+    "functions": [],
+    "warnings": [],
+    "stats": {
+      "functions": 0,
+      "nodes": 0,
+      "edges": 0,
+      "warnings": 0
+    }
   },
-  "errors": []
+  "meta": {
+    "operation": "build_dfg_from_source",
+    "normalized_operation": "build_dfg_from_source"
+  }
 }
 ```
 
@@ -221,15 +212,11 @@ If analysis fails, return:
 ```json
 {
   "success": false,
-  "tool": "semantic_dfg",
-  "version": "0.1.0",
-  "result": null,
-  "errors": [
-    {
-      "message": "Could not parse source file.",
-      "kind": "SyntaxError"
-    }
-  ]
+  "message": "invalid syntax (<source>, line 1)",
+  "error": {
+    "type": "SyntaxError",
+    "message": "invalid syntax (<source>, line 1)"
+  }
 }
 ```
 
@@ -241,24 +228,31 @@ Never print non-JSON diagnostic text to stdout.
 
 The CLI should accept JSON through stdin and return JSON through stdout.
 
-Example input:
+Example input from the repository root:
 
 ```json
 {
   "operation": "build_dfg_from_file",
-  "path": "examples/simple_pipeline.py"
+  "params": {
+    "path": "file-tools/semantic_dfg/examples/parse_file.py"
+  }
 }
 ```
 
-Example output:
+Selected fields from the response:
 
 ```json
 {
   "success": true,
   "result": {
-    "functions": []
-  },
-  "errors": []
+    "type": "data_flow_graph",
+    "stats": {
+      "functions": 1,
+      "nodes": 4,
+      "edges": 3,
+      "warnings": 0
+    }
+  }
 }
 ```
 
@@ -269,8 +263,6 @@ build_dfg_from_file
 build_dfg_from_source
 summarize_dfg
 ```
-
-Do not add phase validation operations in v1.
 
 ---
 
@@ -390,8 +382,6 @@ Produce FunctionDFG objects
 The builder should be deterministic.
 
 Do not use LLM interpretation.
-
-Do not infer semantic phases.
 
 ---
 
@@ -652,9 +642,13 @@ Use explicit unknown nodes:
 
 ```json
 {
-  "id": "unknown:external_value",
+  "id": "function:f:unknown:external_value",
   "name": "external_value",
-  "kind": "unknown"
+  "kind": "unknown",
+  "scope": "f",
+  "flow_level": 0,
+  "depth": 1,
+  "lineno": 2
 }
 ```
 
@@ -679,18 +673,20 @@ InvalidOperationError
 
 Unsupported syntax should not crash the whole tool if partial analysis is possible.
 
-Prefer:
+A partial analysis can still succeed. Selected fields from its response:
 
 ```json
 {
   "success": true,
-  "warnings": [
-    {
-      "kind": "UnsupportedNode",
-      "message": "With statements are not fully supported yet.",
-      "lineno": 8
-    }
-  ]
+  "result": {
+    "warnings": [
+      {
+        "kind": "PartialAnalysis",
+        "message": "if is analyzed by visiting contained statements only.",
+        "lineno": 2
+      }
+    ]
+  }
 }
 ```
 
@@ -739,12 +735,6 @@ Goal:
 Extract simple function-level data flow.
 ```
 
-No phases.
-
-No elements.
-
-No rings.
-
 No semantic cards.
 
 ---
@@ -786,52 +776,6 @@ feeds
 ```
 
 These can later become card edges.
-
----
-
-### Stage 4 — Phase Layer
-
-Only after plain DFG is reliable, add optional phase metadata.
-
-Important:
-
-```txt
-Phases must be declared, not guessed.
-```
-
-A later phase contract may look like:
-
-```json
-{
-  "path": "Earth",
-  "text": "Air",
-  "tree": "Earth"
-}
-```
-
-The validator may then check visible order.
-
-But phase validation is not part of v1.
-
----
-
-### Stage 5 — Phase Order Validation
-
-Later, the tool may validate declared phase arcs against:
-
-```txt
-Earth → Fire → Air → Water → Earth
-```
-
-Rules:
-
-```txt
-Ring closure is optional.
-Visible order is mandatory.
-No confidence scoring.
-No probabilistic classification.
-No automatic symbolic inference.
-```
 
 ---
 
@@ -911,17 +855,12 @@ Complete compiler-grade SSA
 Runtime tracing
 Machine-learning-based inference
 LLM-based classification
-Automatic phase detection
-Automatic symbolic interpretation
-Zodiac or element classification
 Visualization UI
 ```
 
 ---
 
 ## Final Rule
-
-Build the riverbed before naming the waters.
 
 First extract the plain data flow.
 

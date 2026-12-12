@@ -3,70 +3,39 @@
 `semantic_dfg` builds deterministic local data-flow graphs from Python semantic
 AST trees.
 
-It answers:
+Use it to see where a value enters a function, which values an operation
+depends on, and what the function returns. The tool takes normalized output
+from [semantic_ast](../semantic_ast/README.md). Source and file operations can
+parse the input for you.
 
-```text
-Which value depends on which previous value?
-Which operation produced this value?
-Where does a value enter, transform, and leave a local function scope?
+Analysis stays within each function. Cross-function tracing, type inference,
+runtime tracing, SSA, and symbolic phase inference are outside its scope.
+When Python syntax limits the analysis, the result can include a partial graph
+and warnings.
+
+## Quick start
+
+From the repository root, use Python 3.11 or later.
+
+```sh
+printf '%s\n' '{"operation":"build_dfg_from_file","params":{"path":"file-tools/semantic_dfg/examples/parse_file.py"}}' |
+  python3 file-tools/semantic_dfg/semantic_dfg.py
 ```
 
-The first version intentionally avoids symbolic phase inference, type inference,
-runtime tracing, SSA, and interprocedural analysis.
+The response contains a `data_flow_graph` under `result`, with nodes and edges
+grouped by function. See the [DFG specification](../../standards/SCHEMA_SPEC.md#semantic_dfg-result)
+for field definitions.
 
-## Pipeline
+| Operation | Use it when you have |
+| --- | --- |
+| `build_dfg` | A normalized semantic AST module tree |
+| `build_dfg_from_source` | Python source as text |
+| `build_dfg_from_file` | A Python file path |
+| `summarize_dfg` | A DFG result you want to read as a text summary |
 
-```text
-Python source
-  -> semantic_ast
-  -> semantic_dfg
-  -> semantic_cards
-  -> semantic_view
-```
-
-`semantic_dfg` consumes the normalized dictionaries produced by
-`semantic_ast`. Convenience operations can parse source or files first.
-
-## Operations
-
-### build_dfg
-
-Build a DFG from an existing semantic AST module tree.
-
-```json
-{
-  "operation": "build_dfg",
-  "params": {
-    "tree": {
-      "type": "module",
-      "language": "python",
-      "body": []
-    }
-  }
-}
-```
-
-### build_dfg_from_source
-
-Parse source through `semantic_ast`, then build a DFG.
-
-```json
-{
-  "operation": "build_dfg_from_source",
-  "params": {
-    "source": "def main(path):\n    text = read_file(path)\n    return text\n",
-    "path": "example.py"
-  }
-}
-```
-
-### build_dfg_from_file
-
-Read a Python file through `semantic_ast`, then build a DFG.
-
-### summarize_dfg
-
-Convert a DFG result into compact human-readable summaries.
+See [SKILL.yaml](SKILL.yaml) for request parameters and
+[examples/basic_usage.py](examples/basic_usage.py) for a Python example that
+builds and summarizes a graph.
 
 ## Example
 
@@ -119,8 +88,11 @@ These nodes use `kind: "attribute"`. Dynamic receiver resolution remains out
 of scope; the analyzer falls back to dependencies it can extract without
 guessing.
 
-## Validation
+## Related tools
 
-```sh
-python3 -m unittest discover -s file-tools/semantic_dfg/tests
-```
+[Semantic CPG](../semantic_cpg/README.md) combines DFG with other code analyses.
+The [Observatory pipeline](../semantic_observatory_pipeline/README.md) uses DFG
+to show local value flow alongside semantic cards.
+
+See [AGENTS.md](AGENTS.md) for development instructions and
+[IMPROVEMENT_IDEAS.md](IMPROVEMENT_IDEAS.md) for future ideas.
