@@ -34,6 +34,8 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 - [Semantic CFG](tools/code-analysis/semantic-cfg.md) — Analyze local control flow within functions.
 - [Semantic DFG](tools/code-analysis/semantic-dfg.md) — Analyze local value dependencies and transformations.
 
+- [Book Editing](tools/book-editing/index.md) — Inspect, audit, compare, plan and safely edit manuscripts.
+
 ## Project Status
 
 The project and its documentation are under active development.

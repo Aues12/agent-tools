@@ -36,6 +36,18 @@ nav:
           - Semantic CFG: tools/code-analysis/semantic-cfg.md
           - Semantic DFG: tools/code-analysis/semantic-dfg.md
 
+      - Book Editing:
+          - Overview: tools/book-editing/index.md
+          - Manuscript Inventory: tools/book-editing/manuscript-inventory.md
+          - Index Audit: tools/book-editing/index-audit.md
+          - Chronology Audit: tools/book-editing/chronology-audit.md
+          - Overlap Audit: tools/book-editing/overlap-audit.md
+          - Edition Diff: tools/book-editing/edition-diff.md
+          - Ebook Preflight: tools/book-editing/ebook-preflight.md
+          - Chapter Plan: tools/book-editing/chapter-plan.md
+          - DOCX Assemble: tools/book-editing/docx-assemble.md
+          - Manuscript Find and Replace: tools/book-editing/manuscript-find-replace.md
+
   - Development:
       - Tool Documentation Template: development/tool-documentation-template.md
 
