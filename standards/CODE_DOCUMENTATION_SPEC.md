@@ -24,6 +24,14 @@ Documentation should help the reader discover:
 
 The objective is not to explain every line, but to make the knowledge necessary for understanding the implementation discoverable.
 
+### Explanatory Sufficiency
+
+Provide the minimum explanation necessary for meaningful understanding, while making deeper knowledge discoverable when needed.
+
+Documentation should reduce cognitive burden, not increase it.
+
+Aim for high information density and low cognitive load. Place explanations at the level where they are needed, avoid unnecessary repetition, and link to deeper knowledge rather than expanding every local explanation.
+
 ## 3. Dimensions of Understanding
 
 Code documentation should address the following dimensions where relevant:
@@ -286,6 +294,7 @@ When reviewing code documentation, consider the following questions:
 - Can the reader move between conceptual and implementation-level understanding?
 - Does the documentation accurately reflect the current code?
 - Is the information placed at an appropriate level of abstraction?
+- Does each explanation contribute to understanding without unnecessary cognitive load?
 
 The objective is meaningful understanding, not maximum comment density or docstring coverage.
 
