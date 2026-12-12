@@ -55,5 +55,7 @@ python3 book-editing-tools/run_tests.py
 
 ## Further Reading
 
+- [Book Editing API Reference](../../api-reference/book-editing/index.md)
+
 - [Book Editing Source Directory](https://github.com/Aues12/agent-tools/tree/main/book-editing-tools)
 - [Tool Contracts](../../architecture/tool-contracts.md)

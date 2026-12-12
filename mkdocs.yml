@@ -48,6 +48,18 @@ nav:
           - DOCX Assemble: tools/book-editing/docx-assemble.md
           - Manuscript Find and Replace: tools/book-editing/manuscript-find-replace.md
 
+  - API Reference:
+      - Book Editing:
+          - Overview: api-reference/book-editing/index.md
+          - Manuscript Sources: api-reference/book-editing/manuscript-sources.md
+          - Inventory Core: api-reference/book-editing/inventory-core.md
+          - Audit Core: api-reference/book-editing/audit-core.md
+          - Book Model: api-reference/book-editing/book-model.md
+          - Chapter Plan Core: api-reference/book-editing/chapter-plan-core.md
+          - DOCX Assemble Core: api-reference/book-editing/docx-assemble-core.md
+          - Manuscript Find and Replace: api-reference/book-editing/manuscript-find-replace.md
+          - Shared Dispatcher: api-reference/book-editing/shared-dispatcher.md
+
   - Development:
       - Tool Documentation Template: development/tool-documentation-template.md
 

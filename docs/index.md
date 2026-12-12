@@ -36,6 +36,10 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 
 - [Book Editing](tools/book-editing/index.md) — Inspect, audit, compare, plan and safely edit manuscripts.
 
+## API Reference
+
+- [Book Editing API Reference](api-reference/book-editing/index.md) — Explore Python functions and data models generated from source docstrings.
+
 ## Project Status
 
 The project and its documentation are under active development.
