@@ -59,6 +59,20 @@ The replacement result reports the new file digest and selected replacement coun
 - A replacement spanning differently formatted runs inherits the first run's formatting. Other ZIP members are preserved.
 - PDF and Affinity files are not supported. Inspect the output visually.
 
+## Implementation Notes
+
+The DOCX path uses targeted XML edits rather than a high-level document editing API. A DOCX is a ZIP package; the main text is stored in `word/document.xml`. The implementation separates file access, archive handling, XML recognition and text replacement.
+
+- `pathlib` and `hashlib` read and verify the source bytes.
+- `zipfile` and `io.BytesIO` access and reconstruct the package in memory without extracting files to disk.
+- Expat identifies editable Word text runs and records XML byte offsets. Adjacent runs can be searched together, while unsupported paragraphs are excluded.
+- Replacement maps character positions back to text runs and applies XML byte patches in reverse order. This avoids reserializing the entire XML tree.
+- The new archive retains unrelated member contents and reuses member metadata where applicable. Exclusive file creation prevents overwriting an existing destination.
+
+This design limits intervention in the source structure; it does not guarantee byte-identical ZIP packaging or identical rendered layout.
+
+See the [Python API Reference](../../api-reference/book-editing/manuscript-find-replace.md) for function signatures and source-level documentation.
+
 ## Related Tools
 
 - [Manuscript Inventory](manuscript-inventory.md)
