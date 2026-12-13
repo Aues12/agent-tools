@@ -30,7 +30,7 @@ operations:
         description: Word heading level used for articles. Use 1 or 2.
     returns:
       type: object
-      description: Article coverage, matched and unresolved TOC entries, heading order, and warnings.
+      description: All saved TOC entries in Word order, article coverage, matched and unresolved entries, and warnings.
 side_effects:
   reads:
     - reads only the requested DOCX.

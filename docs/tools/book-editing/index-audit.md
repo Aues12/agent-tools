@@ -11,6 +11,7 @@ caption. For a manually maintained series index such as
 
 ## Capabilities
 
+- List all saved TOC entries in Word order.
 - Measure article coverage and identify unlisted headings.
 - Report unresolved targets, repeated matches, and differences in heading order.
 
@@ -39,6 +40,11 @@ printf '%s\n' '{"operation":"index_audit","params":{"path":"/absolute/path/book.
 Heading 1 is the default article level. Set `article_level: 2` when Heading 1
 marks parts and Heading 2 marks articles.
 
+- `entries` lists every saved TOC entry in its original order, including
+  duplicates, unresolved entries, and entries at other heading levels.
+  Each entry contains `title`, `page_text`, `anchor`, and `paragraph`.
+  The page label and bookmark anchor can be `null`. `entry_count` is the
+  length of this list.
 - `covered_items` counts unique article headings that match saved entries.
   `unlisted` gives article headings with no confirmed match.
 - `matched_entries` includes the TOC and heading paragraph indexes and any

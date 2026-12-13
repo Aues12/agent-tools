@@ -28,8 +28,9 @@ def index_audit(path: str, *, article_level: int = 1) -> dict:
         article_level: Word heading level that identifies articles (1 or 2).
 
     Returns:
-        Article coverage, unlisted headings, unmatched and out-of-scope TOC
-        entries, duplicate matches, order inversions, and warnings.
+        Saved TOC entries in Word order, article coverage, unlisted headings,
+        unmatched and out-of-scope entries, duplicate matches, order inversions,
+        and warnings.
 
     Raises:
         ValueError: The heading level or DOCX is invalid, or the TOC is unavailable.
@@ -96,6 +97,7 @@ def index_audit(path: str, *, article_level: int = 1) -> dict:
     return {
         "source": document["path"],
         "article_level": article_level,
+        "entries": document["entries"],
         "entry_count": len(document["entries"]),
         "total_items": len(articles),
         "covered_items": len(counts),

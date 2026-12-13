@@ -78,6 +78,42 @@ class ToolTests(unittest.TestCase):
         result = response["result"]
         self.assertEqual((result["covered_items"], result["total_items"]), (2, 3))
         self.assertEqual(result["entry_count"], 6)
+        self.assertEqual(
+            result["entries"],
+            [
+                {
+                    "title": "Repeated",
+                    "page_text": "iv",
+                    "anchor": "_Toc3",
+                    "paragraph": 1,
+                },
+                {
+                    "title": "Repeated",
+                    "page_text": None,
+                    "anchor": "_Toc2",
+                    "paragraph": 2,
+                },
+                {"title": "Part", "page_text": None, "anchor": "_Toc1", "paragraph": 3},
+                {
+                    "title": "Repeated",
+                    "page_text": None,
+                    "anchor": "_Toc2",
+                    "paragraph": 4,
+                },
+                {
+                    "title": "Old title",
+                    "page_text": None,
+                    "anchor": "_Toc4",
+                    "paragraph": 5,
+                },
+                {
+                    "title": "Lost target",
+                    "page_text": None,
+                    "anchor": "_Toc99",
+                    "paragraph": 6,
+                },
+            ],
+        )
         self.assertEqual(result["matched_entries"][0]["page_text"], "iv")
         self.assertIsNone(result["matched_entries"][1]["page_text"])
         self.assertEqual(result["other_heading_entries"][0]["title"], "Part")
