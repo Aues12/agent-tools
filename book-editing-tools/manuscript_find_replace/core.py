@@ -24,12 +24,12 @@ from xml.sax.saxutils import escape
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
-def digest(data):
+def digest(data: bytes) -> str:
     """Return the SHA-256 hex digest of the supplied bytes."""
     return hashlib.sha256(data).hexdigest()
 
 
-def search_token(source_sha256, query):
+def search_token(source_sha256: str, query: str) -> str:
     """Bind an exact query to a source digest using a deterministic token."""
     return digest(
         json.dumps(
@@ -38,7 +38,7 @@ def search_token(source_sha256, query):
     )
 
 
-def _docx_segments(xml):
+def _docx_segments(xml: bytes) -> tuple[list[dict], int]:
     """Group adjacent editable text nodes and retain their XML byte offsets.
 
     Exclude paragraphs flagged for unsupported structure and return their
@@ -145,7 +145,7 @@ def _docx_segments(xml):
     return [s for s in segments if s["paragraph"] not in unsafe], len(unsafe)
 
 
-def _load(path):
+def _load(path: str) -> tuple[Path, bytes, list[dict], int]:
     """Read source bytes and searchable segments from Markdown or DOCX."""
     p = Path(path)
     if p.suffix.lower() not in (".md", ".docx"):
@@ -171,7 +171,7 @@ def _load(path):
         raise ValueError("Invalid or unsupported DOCX: " + str(exc)) from exc
 
 
-def _matches(segments, query):
+def _matches(segments: list[dict], query: str) -> list[dict]:
     """Find non-overlapping matches with one-based IDs in scan order."""
     matches = []
     for si, seg in enumerate(segments):
@@ -197,7 +197,7 @@ def _matches(segments, query):
     return matches
 
 
-def _validate_query(query):
+def _validate_query(query: str) -> None:
     """Require a non-empty string with only tab or line-ending control characters."""
     if not isinstance(query, str) or not query:
         raise ValueError("query must be a non-empty string")

@@ -1,10 +1,31 @@
-# Word Table of Contents Audit
+# index_audit
 
-`index_audit` checks the saved entries of an automatic Word table of contents
-against article headings in the same DOCX. The tool identifies the Word
-`TOC` field independently of its visible caption.
+Audit the saved entries of an automatic Word table of contents (TOC).
 
-## Run the audit
+## Overview
+
+Use this tool to check whether the saved TOC covers the article headings in
+the same DOCX. It locates Word's `TOC` field independently of the visible
+caption. For a manually maintained series index such as
+`Yazı Serileri Dizini`, use [`custom_index_audit`](custom-index-audit.md).
+
+## Capabilities
+
+- Measure article coverage and identify unlisted headings.
+- Report unresolved targets, repeated matches, and differences in heading order.
+
+## Operations
+
+`index_audit` compares one saved automatic TOC with the DOCX article headings.
+
+## Interfaces
+
+| Interface | Entrypoint |
+| --- | --- |
+| `stdin_json` | `tool.py` reads a JSON request and writes a JSON response. |
+| `python_api` | `tool.py` exposes `run(payload)` with the same request and response. |
+
+## Usage
 
 From the repository root, substitute an existing source path.
 
@@ -13,12 +34,10 @@ printf '%s\n' '{"operation":"index_audit","params":{"path":"/absolute/path/book.
   python3 book-editing-tools/index_audit/tool.py
 ```
 
-Heading 1 is the default article level. Set `article_level: 2` when Heading 1
-marks parts and Heading 2 marks articles. Use
-[`custom_index_audit`](custom-index-audit.md) for a manually maintained series
-index such as `Yazı Serileri Dizini`.
+## Inputs and Outputs
 
-## Read the result
+Heading 1 is the default article level. Set `article_level: 2` when Heading 1
+marks parts and Heading 2 marks articles.
 
 - `covered_items` counts unique article headings that match saved entries.
   `unlisted` gives article headings with no confirmed match.
@@ -30,13 +49,27 @@ index such as `Yazı Serileri Dizini`.
   levels. `duplicate_heading_paragraphs` and `order_inversions` identify
   repeated matches and adjacent reversals among the unique article matches.
 
+## Behaviour and Constraints
+
+The audit is read-only and expects one automatic TOC field in the document
+body. If it has no saved entries, update and save the table in Word.
+
 Matching uses the bookmark target and normalized title for linked entries.
 An unlinked entry can match a unique normalized heading title. The audit
-expects one automatic TOC field in the document body and reads its saved
-text, including standard tab-separated page labels when present. Update and
-save the table in Word if it has no saved entries. The audit reports the
-field's update flag when present. It cannot establish whether Word's saved
-page labels agree with the final layout.
+reports the field's update flag when present and extracts standard
+tab-separated page labels. Checking those labels against the final layout
+requires a rendered document.
 
-See the [Python API reference](../../api-reference/book-editing/audit-core.md)
-and the [local contract](https://github.com/Aues12/agent-tools/blob/main/book-editing-tools/index_audit/SKILL.yaml).
+## Implementation notes
+
+A DOCX stores field instructions and their saved results in
+`word/document.xml`. The source reader extracts the TOC entries and heading
+targets from that XML. The audit then checks the saved links, titles, and
+order against those headings.
+
+## Further Reading
+
+- [Local contract](https://github.com/Aues12/agent-tools/blob/main/book-editing-tools/index_audit/SKILL.yaml)
+- [Source directory](https://github.com/Aues12/agent-tools/tree/main/book-editing-tools/index_audit)
+- [Python audit reference](../../api-reference/book-editing/audit-core.md#audit_core.index_audit)
+- [Word TOC source reader](../../api-reference/book-editing/manuscript-sources.md#manuscript_sources.read_word_toc)

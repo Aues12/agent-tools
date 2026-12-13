@@ -1,12 +1,19 @@
-"""Read DOCX and Markdown sources into article-ready records."""
+"""Read manuscript structure and saved Word fields from source files.
+
+DOCX readers extract paragraphs, styles, and field results from WordprocessingML
+inside the ZIP package. Markdown readers supply text and article metadata.
+The records support inventory and audits without running Word or paginating it.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
 import re
+from typing import Any
 import unicodedata
 import zipfile
 import xml.etree.ElementTree as ET
@@ -83,6 +90,7 @@ def _style_names(archive: zipfile.ZipFile) -> dict[str, str]:
 
 
 def _paragraph_record(element: ET.Element, index: int, names: dict[str, str]) -> dict:
+    """Extract paragraph text and resolve the style ID for heading recognition."""
     properties = element.find(W + "pPr")
     style = properties.find(W + "pStyle") if properties is not None else None
     outline = properties.find(W + "outlineLvl") if properties is not None else None
@@ -159,6 +167,13 @@ def read_docx(path: str | Path) -> dict:
 
 @dataclass
 class _WordField:
+    """Track an open Word field from its instruction to its saved result.
+
+    Several instruction runs may contribute to one field. After its separator,
+    visible content is part of the saved result. A TOC field also accumulates
+    parsed entries until its end marker.
+    """
+
     instruction: str = ""
     in_result: bool = False
     dirty: bool = False
@@ -166,11 +181,18 @@ class _WordField:
 
     @property
     def is_toc(self) -> bool:
+        """Identify a TOC by its field instruction."""
         return self.instruction.strip().upper().split(maxsplit=1)[:1] == ["TOC"]
 
 
-def _toc_events(element: ET.Element):
-    """Yield field and text events in paragraph order, including simple fields."""
+def _toc_events(element: ET.Element) -> Iterator[tuple[str | None, Any]]:
+    """Yield field boundaries, instruction fragments, text, and bookmark anchors.
+
+    Emit begin, instruction, separator, and end events for a simple field so
+    the reader can handle both Word field forms with the same stack. Boundary
+    events can carry an XML element. Text and anchor events carry strings or
+    an absent anchor value.
+    """
     for node in element:
         kind = node.tag.removeprefix(W)
         if kind in {"pPr", "rPr", "p"}:
@@ -200,7 +222,14 @@ def _toc_events(element: ET.Element):
 def _word_toc(
     body: ET.Element, names: dict[str, str]
 ) -> tuple[list[_WordField], list[dict]]:
-    """Collect cached TOC field results and heading targets from the Word body."""
+    """Collect completed TOC fields and eligible heading targets in body order.
+
+    Exclude paragraphs belonging to the TOC from the source headings so
+    cached entries cannot count as their own targets.
+    """
+    # Word can open a TOC in one paragraph and close it several paragraphs
+    # later. Keep the stack across paragraphs so nested page-reference fields
+    # can close without ending the outer TOC.
     fields: list[_WordField] = []
     tables: list[_WordField] = []
     headings = []
@@ -269,7 +298,9 @@ def read_word_toc(path: str) -> dict:
         path: Source DOCX path.
 
     Returns:
-        The resolved path, cached entries, TOC dirty flag, and source headings.
+        A mapping with the resolved `path`, saved `entries`, Word's update
+        flag (`dirty`), and source `headings`. Entries carry the saved title,
+        page label, bookmark anchor, and 1-based DOCX paragraph index.
 
     Raises:
         ValueError: The package is invalid or a single populated TOC is unavailable.

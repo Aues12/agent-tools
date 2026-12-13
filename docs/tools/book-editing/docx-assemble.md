@@ -59,6 +59,15 @@ To create the output, repeat the same request with `dry_run: false` and `expecte
 - Complex front matter, headers, footers, bookmarks and cross-references require manual inspection.
 - Verify the result in Word or a rendered PDF before publication.
 
+## Implementation notes
+
+Preflight checks that the article blocks in Word match the inventory used
+by the plan. Assembly moves those XML blocks as units. The tool reopens the
+temporary output and checks that its titles and body hashes match the plan
+order before creating the requested destination.
+
+See the [Python API reference](../../api-reference/book-editing/docx-assemble-core.md).
+
 ## Related Tools
 
 - [Chapter Plan](chapter-plan.md)

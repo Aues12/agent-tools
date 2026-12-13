@@ -1,4 +1,9 @@
-"""Apply a validated chapter plan to a new DOCX without touching the source."""
+"""Apply a validated chapter plan to a new DOCX.
+
+Preflight locates the article blocks before rearrangement. Assembly moves
+whole XML elements to preserve their content and verifies a temporary copy
+before publishing the destination.
+"""
 
 from __future__ import annotations
 
@@ -293,7 +298,12 @@ def _write_verified(
     plan: dict,
     target_article_level: int,
 ) -> tuple[int, str]:
-    """Save, compare article bodies, then atomically create the destination."""
+    """Verify a saved temporary DOCX before publishing it.
+
+    Rebuild the inventory at the target heading level and compare titles and
+    body digests in plan order. Create a hard link from the verified file in
+    the destination directory so publication fails if the destination exists.
+    """
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
