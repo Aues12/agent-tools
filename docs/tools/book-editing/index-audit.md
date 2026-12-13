@@ -1,59 +1,42 @@
-# Index Audit
+# Word Table of Contents Audit
 
-`index_audit` — Measure article coverage in a DOCX series index.
+`index_audit` checks the saved entries of an automatic Word table of contents
+against article headings in the same DOCX. The tool identifies the Word
+`TOC` field independently of its visible caption.
 
-## Overview
+## Run the audit
 
-Compare an extracted manuscript inventory with tab-separated title and page entries in a series index. The result distinguishes confirmed coverage from unresolved entries.
-
-## Capabilities
-
-- Calculate unique article coverage and coverage percentage.
-- Find articles missing from the index.
-- Report unmatched, ambiguous and duplicate index entries.
-- Identify conservative alias matches separately.
-
-## Operations
-
-| Operation | Description |
-| --- | --- |
-| `index_audit` | Measure article coverage in a DOCX series index. |
-
-## Interfaces
-
-| Interface | Entrypoint |
-| --- | --- |
-| `stdin_json` | `tool.py` |
-| `python_api` | `tool.py` (`run(payload)`) |
-
-## Usage
-
-From the repository root, substitute an existing source path:
+From the repository root, substitute an existing source path.
 
 ```bash
-printf '%s' '{"operation":"index_audit","params":{"path":"/absolute/path/book-with-index.docx"}}' | python3 book-editing-tools/index_audit/tool.py
+printf '%s\n' '{"operation":"index_audit","params":{"path":"/absolute/path/book.docx"}}' |
+  python3 book-editing-tools/index_audit/tool.py
 ```
 
-## Inputs and Outputs
+Heading 1 is the default article level. Set `article_level: 2` when Heading 1
+marks parts and Heading 2 marks articles. Use
+[`custom_index_audit`](custom-index-audit.md) for a manually maintained series
+index such as `Yazı Serileri Dizini`.
 
-By default, the index is read from the source DOCX under the heading `Yazı Serileri Dizini`. Use `index_heading` for a different heading and `index_path` for a separate index DOCX. Entries consist of title and page text separated by a tab; extraction stops at the next level-one heading.
+## Read the result
 
-Key result fields include `total_items`, `covered_items`, `coverage_percent`, `unlisted`, `unmatched_entries`, `alias_matches`, and `duplicate_entry_keys`.
+- `covered_items` counts unique article headings that match saved entries.
+  `unlisted` gives article headings with no confirmed match.
+- `matched_entries` includes the TOC and heading paragraph indexes and any
+  saved page label. Paragraph indexes are 1-based source positions.
+- `unmatched_entries` includes missing or ambiguous heading targets and
+  cached titles that differ from their bookmarked headings.
+- `other_heading_entries` lists resolved entries at other recognized heading
+  levels. `duplicate_heading_paragraphs` and `order_inversions` identify
+  repeated matches and adjacent reversals among the unique article matches.
 
-## Behaviour and Constraints
+Matching uses the bookmark target and normalized title for linked entries.
+An unlinked entry can match a unique normalized heading title. The audit
+expects one automatic TOC field in the document body and reads its saved
+text, including standard tab-separated page labels when present. Update and
+save the table in Word if it has no saved entries. The audit reports the
+field's update flag when present. It cannot establish whether Word's saved
+page labels agree with the final layout.
 
-- Read-only; a missing index heading is an error.
-- Exact normalized titles are tried first; conservative aliases are considered only when no exact match exists.
-- Only unique matches count toward coverage. Similarity suggestions do not establish coverage.
-- Repeated index references do not increase unique article coverage.
-- Page text is extracted, not checked against final printed page positions.
-
-## Related Tools
-
-- [Manuscript Inventory](manuscript-inventory.md)
-
-## Further Reading
-
-- [Book Editing Overview](index.md)
-- [Local Contract](https://github.com/Aues12/agent-tools/blob/main/book-editing-tools/index_audit/SKILL.yaml)
-- [Source Directory](https://github.com/Aues12/agent-tools/tree/main/book-editing-tools/index_audit)
+See the [Python API reference](../../api-reference/book-editing/audit-core.md)
+and the [local contract](https://github.com/Aues12/agent-tools/blob/main/book-editing-tools/index_audit/SKILL.yaml).

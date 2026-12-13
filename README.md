@@ -108,7 +108,8 @@ called through `semantic_ast`; the manuscript tools share the
 | [repo_sync](meta-tools/repo_sync/README.md) | Plans and applies a one-way copy of selected shared files between local workspaces. |
 | [book-editing-tools](book-editing-tools/README.md) | Groups manuscript audits, plan validation, and guarded DOCX assembly. |
 | ↳ [manuscript_inventory](book-editing-tools/manuscript_inventory/SKILL.yaml) | Inventories articles, dates, and order. |
-| ↳ [index_audit](book-editing-tools/index_audit/SKILL.yaml) | Checks article coverage in an index. |
+| ↳ [index_audit](book-editing-tools/index_audit/SKILL.yaml) | Checks article coverage and order in an automatic Word table of contents. |
+| ↳ [custom_index_audit](book-editing-tools/custom_index_audit/SKILL.yaml) | Checks article coverage in an editorial series index. |
 | ↳ [chronology_audit](book-editing-tools/chronology_audit/SKILL.yaml) | Finds out-of-order and undated articles. |
 | ↳ [overlap_audit](book-editing-tools/overlap_audit/SKILL.yaml) | Finds matching titles across manuscripts. |
 | ↳ [edition_diff](book-editing-tools/edition_diff/SKILL.yaml) | Flags added, removed, moved, and changed articles. |

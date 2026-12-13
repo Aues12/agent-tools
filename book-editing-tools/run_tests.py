@@ -7,6 +7,7 @@ import sys
 base = Path(__file__).resolve().parent
 folders = [
     "manuscript_inventory",
+    "custom_index_audit",
     "index_audit",
     "chronology_audit",
     "overlap_audit",

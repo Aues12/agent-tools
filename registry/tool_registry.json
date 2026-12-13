@@ -499,13 +499,38 @@
     },
     {
       "name": "index_audit",
-      "capability": "book_index_audit",
+      "capability": "word_toc_audit",
       "path": "book-editing-tools/index_audit",
       "entrypoint": "tool.py",
       "transport": "stdin_json",
       "status": "experimental",
       "operations": [
         "index_audit"
+      ],
+      "interfaces": [
+        {
+          "name": "stdin_json",
+          "entrypoint": "tool.py",
+          "transport": "stdin_json"
+        },
+        {
+          "name": "python_api",
+          "entrypoint": "tool.py",
+          "callables": [
+            "run"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "custom_index_audit",
+      "capability": "book_custom_index_audit",
+      "path": "book-editing-tools/custom_index_audit",
+      "entrypoint": "tool.py",
+      "transport": "stdin_json",
+      "status": "experimental",
+      "operations": [
+        "custom_index_audit"
       ],
       "interfaces": [
         {

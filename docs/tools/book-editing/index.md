@@ -4,14 +4,16 @@ Book Editing tools support recurring manuscript inspection, comparison, editoria
 
 ## Overview
 
-The family comprises nine independent, deterministic tools. They are designed to support editorial judgement, not replace it. Inspection and planning are read-only; the two writing tools create new output files rather than overwrite manuscripts.
+The family comprises ten independent, deterministic tools. Inspection and
+planning are read-only. The two writing tools create new output files.
 
 ## Tools
 
 | Tool | Purpose |
 | --- | --- |
 | [Manuscript Inventory](manuscript-inventory.md) | Extract a structured inventory of articles from a manuscript or Markdown collection. |
-| [Index Audit](index-audit.md) | Measure article coverage in a DOCX series index. |
+| [Word Table of Contents Audit](index-audit.md) | Check a saved automatic Word TOC against article headings. |
+| [Custom Index Audit](custom-index-audit.md) | Measure article coverage in a DOCX series index. |
 | [Chronology Audit](chronology-audit.md) | Identify date inversions and undated articles without reordering the manuscript. |
 | [Overlap Audit](overlap-audit.md) | Find exact normalized-title overlaps across manuscript collections. |
 | [Edition Diff](edition-diff.md) | Compare the structure and article body digests of two manuscript editions. |

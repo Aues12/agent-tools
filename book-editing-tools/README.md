@@ -1,11 +1,18 @@
 # Book editing tools
 
-Nine small tools for recurring manuscript work. Six existing audits and the new `chapter_plan` validator are read-only; `docx_assemble` writes only to a new output path. Read-only tools use Python 3.11+ and the standard library. DOCX assembly additionally needs `python-docx` (`pip install -e '.[book-editing]'`). Place a request on stdin and read a JSON envelope on stdout. Source files are never changed. `manuscript_find_replace` creates a new file only after a search and explicit selection. For a large Markdown archive, pass `limit` and `offset` to `manuscript_inventory`; `count` remains the full count and `next_offset` tells the agent where to continue.
+Ten small tools for recurring manuscript work. Read-only tools use Python 3.11+
+and the standard library. DOCX assembly additionally needs `python-docx`
+(`uv sync --locked --extra book-editing`). Place a request on stdin and read a
+JSON envelope on stdout. Assembly and replacement can create new files after
+validation. For a large Markdown archive, pass `limit` and `offset` to
+`manuscript_inventory`. `count` gives the full count and `next_offset` gives
+the next starting position.
 
 | Tool | Input | Result |
 | --- | --- | --- |
 | `manuscript_inventory` | DOCX, MD, or Markdown directory | Article headings, dates, order, body hashes, warnings |
-| `index_audit` | DOCX with “Yazı Serileri Dizini”; optional separate index DOCX | Unique article coverage, omissions, unresolved entries |
+| `index_audit` | DOCX with a saved automatic Word table of contents | Article coverage, unresolved targets, and order differences |
+| `custom_index_audit` | DOCX series index headed “Yazı Serileri Dizini” by default, optionally in a separate DOCX | Unique article coverage, omissions, unresolved entries |
 | `chronology_audit` | DOCX, MD, or Markdown directory | Out-of-order pairs and undated articles |
 | `overlap_audit` | Two or more manuscripts or collections | Exact normalized-title overlaps |
 | `edition_diff` | Old and new manuscript | Added, removed, position changed, and body changed articles |
@@ -47,7 +54,18 @@ Read path: source → inventory → audit/plan → DOCX preflight → plan appli
 
 DOCX extraction reads headings styled as Word Heading 1 or, with `article_level: 2`, Heading 2 (including localized “Başlık”). A DOCX that uses visual formatting instead of heading styles needs manual review. Markdown directories represent one article per `.md` file and read a simple `title`/`date` front matter or first `#` heading. Dates must be standalone `DD.MM.YYYY` paragraphs (optionally marked `[yaklaşık tarih]` or `[y.t.]`) or ISO-style metadata. Approximate dates are reported and inversions involving them are warnings. This is extraction, not full YAML parsing.
 
-Index matching allows only unique, conservative aliases: a numbered “İlke” prefix or a trailing bracketed subtitle may be omitted. Alias matches are listed separately. Similarity suggestions are never counted as coverage. Overlap detection compares titles, not text identity. The edition comparison uses article order and body hashes; a changed hash is a signal to inspect the text, not a semantic diff.
+Use `index_audit` for Word's automatic TOC field. It reads saved entries and
+matches them to Word headings using bookmark targets or unique normalized
+titles. Set `article_level: 2` when Heading 1 marks parts. See the
+[Word TOC guide](../docs/tools/book-editing/index-audit.md) for scope and results.
+
+Existing series-index callers should change the operation and entrypoint from
+`index_audit` to `custom_index_audit`. The request parameters and result fields
+stay the same. The [custom index guide](../docs/tools/book-editing/custom-index-audit.md)
+describes aliases and unresolved entries.
+
+Overlap detection compares titles. Edition comparison reports article order
+and body hash differences for inspection.
 
 DOCX does not contain trustworthy final page positions. Page-number checks therefore require a rendered PDF and are outside this toolset. `ebook_preflight` finds candidates in source DOCX; the resulting EPUB must still be visually checked. Editorial decisions belong in the book's `AGENTS.md` or editorial notes rather than an automatic log.
 

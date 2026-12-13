@@ -1,6 +1,7 @@
 {
   "operation": "index_audit",
   "params": {
-    "path": "/absolute/path/book-with-index.docx"
+    "path": "/absolute/path/book-with-automatic-toc.docx",
+    "article_level": 1
   }
 }

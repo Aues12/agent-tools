@@ -18,12 +18,14 @@ from audit_core import (
     chronology_audit,
     ebook_preflight,
     edition_diff,
+    custom_index_audit,
     index_audit,
     overlap_audit,
 )
 
 OPERATIONS = {
     "manuscript_inventory": inventory,
+    "custom_index_audit": custom_index_audit,
     "index_audit": index_audit,
     "chronology_audit": chronology_audit,
     "overlap_audit": overlap_audit,

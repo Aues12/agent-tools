@@ -7,10 +7,118 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from inventory_core import inventory
-from manuscript_sources import _is_heading_one, _title_variants, normalize, read_docx
+from manuscript_sources import (
+    _is_heading_one,
+    _title_variants,
+    normalize,
+    read_docx,
+    read_word_toc,
+)
 
 
-def index_audit(
+def index_audit(path: str, *, article_level: int = 1) -> dict:
+    """Compare a saved automatic Word TOC with the manuscript's article headings.
+
+    Use a Word bookmark target when present and require the cached title to
+    match the target. Entries without links can match a unique normalized
+    heading title. Page labels are the values saved in the document.
+
+    Args:
+        path: DOCX containing an automatic Word TOC and the article headings.
+        article_level: Word heading level that identifies articles (1 or 2).
+
+    Returns:
+        Article coverage, unlisted headings, unmatched and out-of-scope TOC
+        entries, duplicate matches, order inversions, and warnings.
+
+    Raises:
+        ValueError: The heading level or DOCX is invalid, or the TOC is unavailable.
+    """
+    if type(article_level) is not int or article_level not in {1, 2}:
+        raise ValueError("article_level must be 1 or 2")
+    document = read_word_toc(path)
+    headings = document["headings"]
+    articles = [
+        heading for heading in headings if heading["heading_level"] == article_level
+    ]
+    by_bookmark = defaultdict(list)
+    by_title = defaultdict(list)
+    for heading in headings:
+        for bookmark in heading["bookmarks"]:
+            by_bookmark[bookmark].append(heading)
+        by_title[normalize(heading["title"])].append(heading)
+
+    matches, unmatched, other_levels = [], [], []
+    first_matches = {}
+    for entry in document["entries"]:
+        key = normalize(entry["title"])
+        anchor = entry["anchor"]
+        candidates = by_bookmark[anchor] if anchor else by_title[key]
+        if len(candidates) != 1:
+            reason = (
+                "ambiguous"
+                if candidates
+                else "missing_target"
+                if anchor
+                else "unmatched"
+            )
+            unmatched.append({**entry, "reason": reason})
+            continue
+        heading = candidates[0]
+        if normalize(heading["title"]) != key:
+            unmatched.append(
+                {**entry, "reason": "title_mismatch", "target_title": heading["title"]}
+            )
+            continue
+        match = {
+            **entry,
+            "heading_paragraph": heading["paragraph"],
+            "heading_level": heading["heading_level"],
+        }
+        if heading["heading_level"] == article_level:
+            matches.append(match)
+            first_matches.setdefault(heading["paragraph"], match)
+        else:
+            other_levels.append(match)
+
+    counts = Counter(match["heading_paragraph"] for match in matches)
+    in_toc_order = list(first_matches.values())
+    inversions = [
+        {"earlier_in_toc": left, "later_in_toc": right}
+        for left, right in zip(in_toc_order, in_toc_order[1:])
+        if left["heading_paragraph"] > right["heading_paragraph"]
+    ]
+    warnings = []
+    if document["dirty"]:
+        warnings.append("Word marks the saved TOC as needing an update")
+    if not articles:
+        warnings.append(f"No Heading {article_level} paragraphs found")
+    return {
+        "source": document["path"],
+        "article_level": article_level,
+        "entry_count": len(document["entries"]),
+        "total_items": len(articles),
+        "covered_items": len(counts),
+        "coverage_percent": round(100 * len(counts) / len(articles), 2)
+        if articles
+        else 0,
+        "unlisted": [
+            {key: value for key, value in heading.items() if key != "bookmarks"}
+            for heading in articles
+            if heading["paragraph"] not in counts
+        ],
+        "matched_entries": matches,
+        "unmatched_entries": unmatched,
+        "other_heading_entries": other_levels,
+        "duplicate_heading_paragraphs": [
+            key for key, count in counts.items() if count > 1
+        ],
+        "order_inversions": inversions,
+        "warnings": warnings,
+    }
+
+
+def custom_index_audit(
     path: str,
     *,
     index_path: str | None = None,

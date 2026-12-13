@@ -39,7 +39,8 @@ nav:
       - Book Editing:
           - Overview: tools/book-editing/index.md
           - Manuscript Inventory: tools/book-editing/manuscript-inventory.md
-          - Index Audit: tools/book-editing/index-audit.md
+          - Word Table of Contents Audit: tools/book-editing/index-audit.md
+          - Custom Index Audit: tools/book-editing/custom-index-audit.md
           - Chronology Audit: tools/book-editing/chronology-audit.md
           - Overlap Audit: tools/book-editing/overlap-audit.md
           - Edition Diff: tools/book-editing/edition-diff.md

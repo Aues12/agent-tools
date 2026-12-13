@@ -1,9 +1,10 @@
 name: index_audit
 type: tool
-capability: book_index_audit
-purpose: Compare a DOCX article list with its series index and calculate coverage.
+capability: word_toc_audit
+purpose: Compare the saved automatic Word table of contents with its DOCX article headings.
 status: experimental
 deterministic: true
+search_terms: [table of contents, Word TOC, İçindekiler]
 interfaces:
   - name: stdin_json
     entrypoint: tool.py
@@ -21,18 +22,18 @@ operations:
       path:
         type: string
         required: true
-      index_path:
-        type: string
+        description: DOCX containing one automatic Word TOC with saved entries.
+      article_level:
+        type: integer
         required: false
-      index_heading:
-        type: string
-        required: false
+        default: 1
+        description: Word heading level used for articles. Use 1 or 2.
     returns:
       type: object
-      description: Coverage, unlisted articles, unresolved entries, duplicates, and reviewed aliases.
+      description: Article coverage, matched and unresolved TOC entries, heading order, and warnings.
 side_effects:
   reads:
-    - reads only the requested manuscript or Markdown sources.
+    - reads only the requested DOCX.
   writes: []
 validation:
   - python3 -m unittest discover -s book-editing-tools/index_audit/tests

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -81,6 +82,20 @@ def _style_names(archive: zipfile.ZipFile) -> dict[str, str]:
     return result
 
 
+def _paragraph_record(element: ET.Element, index: int, names: dict[str, str]) -> dict:
+    properties = element.find(W + "pPr")
+    style = properties.find(W + "pStyle") if properties is not None else None
+    outline = properties.find(W + "outlineLvl") if properties is not None else None
+    style_id = style.get(W + "val", "") if style is not None else ""
+    return {
+        "index": index,
+        "text": _paragraph_text(element),
+        "style_id": style_id,
+        "style_name": names.get(style_id, style_id),
+        "outline_level": outline.get(W + "val") if outline is not None else None,
+    }
+
+
 def read_docx(path: str | Path) -> dict:
     """Read paragraph, style, and media information from a DOCX package.
 
@@ -98,26 +113,15 @@ def read_docx(path: str | Path) -> dict:
         with zipfile.ZipFile(path) as archive:
             root = ET.fromstring(archive.read("word/document.xml"))
             names = _style_names(archive)
-            paragraphs = []
             body = root.find(W + "body")
             if body is None:
                 raise ValueError("DOCX has no document body")
             # Table paragraphs are included in document order, which also keeps
             # captions and index entries visible to audits.
-            for element in body.iter(W + "p"):
-                pstyle = element.find("./" + W + "pPr/" + W + "pStyle")
-                style_id = pstyle.get(W + "val", "") if pstyle is not None else ""
-                outline = element.find("./" + W + "pPr/" + W + "outlineLvl")
-                level = outline.get(W + "val") if outline is not None else None
-                paragraphs.append(
-                    {
-                        "index": len(paragraphs) + 1,
-                        "text": _paragraph_text(element),
-                        "style_id": style_id,
-                        "style_name": names.get(style_id, style_id),
-                        "outline_level": level,
-                    }
-                )
+            paragraphs = [
+                _paragraph_record(element, index, names)
+                for index, element in enumerate(body.iter(W + "p"), 1)
+            ]
             media = sorted(
                 n
                 for n in archive.namelist()
@@ -151,6 +155,148 @@ def read_docx(path: str | Path) -> dict:
             }
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
         raise ValueError(f"Invalid DOCX: {path}: {exc}") from exc
+
+
+@dataclass
+class _WordField:
+    instruction: str = ""
+    in_result: bool = False
+    dirty: bool = False
+    entries: list[dict] = field(default_factory=list)
+
+    @property
+    def is_toc(self) -> bool:
+        return self.instruction.strip().upper().split(maxsplit=1)[:1] == ["TOC"]
+
+
+def _toc_events(element: ET.Element):
+    """Yield field and text events in paragraph order, including simple fields."""
+    for node in element:
+        kind = node.tag.removeprefix(W)
+        if kind in {"pPr", "rPr", "p"}:
+            continue
+        if kind == "fldSimple":
+            yield "begin", node
+            yield "instruction", node.get(W + "instr", "")
+            yield "separate", None
+            yield from _toc_events(node)
+            yield "end", None
+        elif kind == "fldChar":
+            yield node.get(W + "fldCharType"), node
+        elif kind == "instrText":
+            yield "instruction", node.text or ""
+        elif kind in {"t", "tab", "br", "cr"}:
+            yield (
+                "text",
+                {"tab": "\t", "br": "\n", "cr": "\n"}.get(kind, node.text or ""),
+            )
+        elif kind == "hyperlink":
+            yield "anchor", node.get(W + "anchor")
+            yield from _toc_events(node)
+        else:
+            yield from _toc_events(node)
+
+
+def _word_toc(
+    body: ET.Element, names: dict[str, str]
+) -> tuple[list[_WordField], list[dict]]:
+    """Collect cached TOC field results and heading targets from the Word body."""
+    fields: list[_WordField] = []
+    tables: list[_WordField] = []
+    headings = []
+    for index, paragraph in enumerate(body.iter(W + "p"), 1):
+        table = next((item for item in reversed(fields) if item.is_toc), None)
+        in_toc = table is not None
+        pieces = []
+        anchor = None
+        for event, value in _toc_events(paragraph):
+            if event == "begin":
+                fields.append(
+                    _WordField(dirty=value.get(W + "dirty") in {"1", "true", "on"})
+                )
+            elif fields and event == "instruction":
+                fields[-1].instruction += value
+            elif fields and event == "separate":
+                fields[-1].in_result = True
+                if fields[-1].is_toc:
+                    table = fields[-1]
+                    in_toc = True
+            elif fields and event == "end":
+                closed = fields.pop()
+                if closed.is_toc:
+                    closed.in_result = False
+                    tables.append(closed)
+                    in_toc = True
+            elif table is not None and table.in_result and fields[-1].in_result:
+                if event == "anchor" and value:
+                    anchor = value
+                elif event == "text":
+                    pieces.append(value)
+        if table is not None and (cached := "".join(pieces).strip()):
+            title, separator, page = cached.rpartition("\t")
+            table.entries.append(
+                {
+                    "title": title.strip() if separator else cached,
+                    "page_text": page.strip() if separator else None,
+                    "anchor": anchor,
+                    "paragraph": index,
+                }
+            )
+        if not in_toc:
+            record = _paragraph_record(paragraph, index, names)
+            level = _heading_level(record)
+            if level is not None and record["text"].strip():
+                headings.append(
+                    {
+                        "title": record["text"].strip(),
+                        "paragraph": index,
+                        "heading_level": level,
+                        "bookmarks": [
+                            node.get(W + "name")
+                            for node in paragraph.iter(W + "bookmarkStart")
+                        ],
+                    }
+                )
+    if any(item.is_toc for item in fields):
+        raise ValueError("Word TOC field is incomplete")
+    return tables, headings
+
+
+def read_word_toc(path: str) -> dict:
+    """Read one saved automatic Word TOC and its document heading targets.
+
+    Args:
+        path: Source DOCX path.
+
+    Returns:
+        The resolved path, cached entries, TOC dirty flag, and source headings.
+
+    Raises:
+        ValueError: The package is invalid or a single populated TOC is unavailable.
+    """
+    source = require_path(path)
+    if source.suffix.lower() != ".docx":
+        raise ValueError(f"Expected .docx: {source}")
+    try:
+        with zipfile.ZipFile(source) as archive:
+            body = ET.fromstring(archive.read("word/document.xml")).find(W + "body")
+            if body is None:
+                raise ValueError("DOCX has no document body")
+            tables, headings = _word_toc(body, _style_names(archive))
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
+        raise ValueError(f"Invalid DOCX: {source}: {exc}") from exc
+    if not tables:
+        raise ValueError("No automatic Word TOC field found in the document body")
+    if len(tables) != 1:
+        raise ValueError("Expected one automatic Word TOC field; found multiple")
+    if not tables[0].entries:
+        raise ValueError("Word TOC has no saved entries; update and save it in Word")
+    return {
+        "path": str(source),
+        "entries": tables[0].entries,
+        "dirty": tables[0].dirty,
+        "headings": headings,
+    }
 
 
 def _is_heading_one(paragraph: dict) -> bool:
