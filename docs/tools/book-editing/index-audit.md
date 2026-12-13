@@ -60,11 +60,15 @@ marks parts and Heading 2 marks articles.
 The audit is read-only and expects one automatic TOC field in the document
 body. If it has no saved entries, update and save the table in Word.
 
-Matching uses the bookmark target and normalized title for linked entries.
-An unlinked entry can match a unique normalized heading title. The audit
-reports the field's update flag when present and extracts standard
-tab-separated page labels. Checking those labels against the final layout
-requires a rendered document.
+If a TOC entry has a link, the audit follows it to the heading and compares
+the two titles. If there is no link, the entry matches only when one heading
+has the same title after ignoring differences such as case, spaces, and
+punctuation.
+
+The audit also reports when Word has marked the TOC for an update. It reads
+any page number saved after a tab in the entry. To check whether that number
+agrees with the final layout, compare it with a rendered document such as a
+PDF.
 
 ## Implementation notes
 
