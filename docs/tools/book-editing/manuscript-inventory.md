@@ -40,6 +40,8 @@ For DOCX, select `article_level: 1` or `2` according to the heading hierarchy. E
 
 The result contains `items`, the full `count`, `duplicate_titles`, `warnings`, and pagination metadata.
 
+Mark a standalone date as approximate with `[yaklaşık tarih]` or `[y.t.]`, as in `03.02.2024 [y.t.]`.
+
 For a large collection, supply a zero-based `offset` and positive `limit`. Continue using `next_offset` until it is null. Article ordinals remain one-based and refer to the full inventory.
 
 ## Behaviour and Constraints
