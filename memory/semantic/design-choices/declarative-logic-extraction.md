@@ -1,4 +1,4 @@
-# Design Choice: Declarative Logic Extraction
+# Design Choice - Declarative Logic Extraction
 
 ## Core Principle
 
