@@ -12,6 +12,7 @@ from manuscript_sources import (
     _title_variants,
     normalize,
     read_docx,
+    read_docx_article,
     read_word_toc,
 )
 
@@ -118,6 +119,37 @@ def index_audit(path: str, *, article_level: int = 1) -> dict:
         "order_inversions": inversions,
         "warnings": warnings,
     }
+
+
+def manuscript_extract_article(
+    path: str, *, toc_paragraph: int, article_level: int = 1
+) -> str:
+    """Return the text below the heading selected by a saved Word TOC entry.
+
+    The selection is the entry's 1-based `paragraph` in `index_audit`. An
+    unresolved target or a heading outside the requested level raises ValueError.
+    """
+    if type(toc_paragraph) is not int or toc_paragraph < 1:
+        raise ValueError("toc_paragraph must be a positive integer")
+    audit = index_audit(path, article_level=article_level)
+    for match in audit["matched_entries"]:
+        if match["paragraph"] == toc_paragraph:
+            return read_docx_article(
+                audit["source"], match["heading_paragraph"], article_level
+            )
+    for entry in audit["unmatched_entries"]:
+        if entry["paragraph"] == toc_paragraph:
+            raise ValueError(
+                f"TOC entry at paragraph {toc_paragraph} could not be resolved "
+                f"({entry['reason']})"
+            )
+    for entry in audit["other_heading_entries"]:
+        if entry["paragraph"] == toc_paragraph:
+            raise ValueError(
+                f"TOC entry at paragraph {toc_paragraph} points to Heading "
+                f"{entry['heading_level']}. Expected Heading {article_level}"
+            )
+    raise ValueError(f"No TOC entry at paragraph {toc_paragraph}")
 
 
 def custom_index_audit(

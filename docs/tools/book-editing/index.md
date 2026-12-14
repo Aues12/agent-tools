@@ -4,7 +4,7 @@ Book Editing tools support recurring manuscript inspection, comparison, editoria
 
 ## Overview
 
-The family comprises ten independent, deterministic tools. Inspection and
+The family comprises eleven independent, deterministic tools. Inspection and
 planning are read-only. The two writing tools create new output files.
 
 ## Tools
@@ -13,6 +13,7 @@ planning are read-only. The two writing tools create new output files.
 | --- | --- |
 | [Manuscript Inventory](manuscript-inventory.md) | Extract a structured inventory of articles from a manuscript or Markdown collection. |
 | [Word Table of Contents Audit](index-audit.md) | Check a saved automatic Word TOC against article headings. |
+| [Manuscript Extract Article](manuscript-extract-article.md) | Read the plain text under the heading matched to a selected Word TOC entry. |
 | [Custom Index Audit](custom-index-audit.md) | Measure article coverage in a DOCX series index. |
 | [Chronology Audit](chronology-audit.md) | Identify date inversions and undated articles without reordering the manuscript. |
 | [Overlap Audit](overlap-audit.md) | Find exact normalized-title overlaps across manuscript collections. |
@@ -45,6 +46,25 @@ Each tool exposes a JSON stdin/stdout interface through its own `tool.py` and a 
 
 See [Installation](../../getting-started/installation.md) for project setup.
 
+## Implementation Structure
+
+Each Book Editing tool exposes its operations through its own `tool.py`
+entrypoint. The entrypoint passes the request to Python functions that read the
+manuscript, build an inventory, run an audit, or validate a plan. Several tools
+reuse these functions. For example, `manuscript_sources.py` reads DOCX and
+Markdown files, while `inventory_core.py` builds the article inventory used by
+chronology checks, edition comparisons, and chapter planning.
+
+`manuscript_extract_article` illustrates this reuse. Its entrypoint sends the
+request through `common.py` to `audit_core.py`, where `index_audit()` resolves
+the selected Word table-of-contents entry to a heading. The operation then calls
+`read_docx_article()` in `manuscript_sources.py` to read the text below that
+heading. Article extraction and inventory share the same rule for identifying
+the next heading at the same or a higher level.
+
+See the [Book Editing API Reference](../../api-reference/book-editing/index.md)
+for the Python modules and functions behind the tool entrypoints.
+
 ## Verification Boundaries
 
 Extraction and hash comparison do not establish final typesetting quality. DOCX source positions are not reliable printed page positions. EPUB conversion and rendered-document checks remain separate tasks.
@@ -56,8 +76,6 @@ python3 book-editing-tools/run_tests.py
 ```
 
 ## Further Reading
-
-- [Book Editing API Reference](../../api-reference/book-editing/index.md)
 
 - [Book Editing Source Directory](https://github.com/Aues12/agent-tools/tree/main/book-editing-tools)
 - [Tool Contracts](../../architecture/tool-contracts.md)

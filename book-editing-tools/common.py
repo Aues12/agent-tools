@@ -20,11 +20,13 @@ from audit_core import (
     edition_diff,
     custom_index_audit,
     index_audit,
+    manuscript_extract_article,
     overlap_audit,
 )
 
 OPERATIONS = {
     "manuscript_inventory": inventory,
+    "manuscript_extract_article": manuscript_extract_article,
     "custom_index_audit": custom_index_audit,
     "index_audit": index_audit,
     "chronology_audit": chronology_audit,

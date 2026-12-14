@@ -1,0 +1,7 @@
+{
+  "operation": "manuscript_extract_article",
+  "params": {
+    "path": "/absolute/path/book.docx",
+    "toc_paragraph": 5
+  }
+}

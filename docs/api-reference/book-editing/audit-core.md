@@ -6,6 +6,7 @@ Read-only manuscript inspection and comparison functions.
     options:
       members:
         - index_audit
+        - manuscript_extract_article
         - custom_index_audit
         - chronology_audit
         - overlap_audit

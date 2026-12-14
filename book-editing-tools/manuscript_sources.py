@@ -346,6 +346,38 @@ def _heading_level(paragraph: dict) -> int | None:
     return None
 
 
+def _heading_section_end(
+    paragraphs: list[dict], start: int, level: int, limit: int
+) -> int:
+    """Find the first peer or parent heading, or return the exclusive limit."""
+    return next(
+        (
+            i
+            for i in range(start + 1, limit)
+            if (heading_level := _heading_level(paragraphs[i])) is not None
+            and heading_level <= level
+        ),
+        limit,
+    )
+
+
+def read_docx_article(path: str, heading_paragraph: int, article_level: int) -> str:
+    """Read the paragraphs below a resolved 1-based DOCX article heading.
+
+    Join the body paragraphs with newlines, keeping blank paragraphs and
+    subordinate headings. Raise ValueError if the heading is unavailable.
+    """
+    paragraphs = read_docx(path)["paragraphs"]
+    start = heading_paragraph - 1
+    if (
+        not 0 <= start < len(paragraphs)
+        or _heading_level(paragraphs[start]) != article_level
+    ):
+        raise ValueError(f"Article heading not found at paragraph {heading_paragraph}")
+    stop = _heading_section_end(paragraphs, start, article_level, len(paragraphs))
+    return "\n".join(p["text"] for p in paragraphs[start + 1 : stop])
+
+
 def _date_details(text: str) -> tuple[str | None, str | None]:
     """Parse a calendar date and its precision, or return two `None` values."""
     match = ISO_DATE.match(text)
@@ -425,15 +457,7 @@ def _docx_items(path: Path, *, article_level: int = 1) -> tuple[list[dict], list
         )
     items = []
     for n, start in enumerate(heads):
-        next_head = heads[n + 1] if n + 1 < len(heads) else boundary
-        stop = next(
-            (
-                i
-                for i in range(start + 1, next_head)
-                if (_heading_level(paragraphs[i]) or 99) < article_level
-            ),
-            next_head,
-        )
+        stop = _heading_section_end(paragraphs, start, article_level, boundary)
         section = paragraphs[start + 1 : stop]
         dates = [_date_details(p["text"]) for p in section if p["text"].strip()]
         dates = [x for x in dates if x[0]]

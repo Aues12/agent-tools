@@ -498,6 +498,31 @@
       ]
     },
     {
+      "name": "manuscript_extract_article",
+      "capability": "word_toc_article_extraction",
+      "path": "book-editing-tools/manuscript_extract_article",
+      "entrypoint": "tool.py",
+      "transport": "stdin_json",
+      "status": "experimental",
+      "operations": [
+        "manuscript_extract_article"
+      ],
+      "interfaces": [
+        {
+          "name": "stdin_json",
+          "entrypoint": "tool.py",
+          "transport": "stdin_json"
+        },
+        {
+          "name": "python_api",
+          "entrypoint": "tool.py",
+          "callables": [
+            "run"
+          ]
+        }
+      ]
+    },
+    {
       "name": "index_audit",
       "capability": "word_toc_audit",
       "path": "book-editing-tools/index_audit",

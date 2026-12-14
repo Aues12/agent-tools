@@ -1,6 +1,6 @@
 # Book editing tools
 
-Ten small tools for recurring manuscript work. Read-only tools use Python 3.11+
+Small tools for recurring manuscript work. Read-only tools use Python 3.11+
 and the standard library. DOCX assembly additionally needs `python-docx`
 (`uv sync --locked --extra book-editing`). Place a request on stdin and read a
 JSON envelope on stdout. Assembly and replacement can create new files after
@@ -12,6 +12,7 @@ the next starting position.
 | --- | --- | --- |
 | `manuscript_inventory` | DOCX, MD, or Markdown directory | Article headings, dates, order, body hashes, warnings |
 | `index_audit` | DOCX with a saved automatic Word table of contents | Article coverage, unresolved targets, and order differences |
+| [`manuscript_extract_article`](manuscript_extract_article/README.md) | DOCX and the selected TOC entry's paragraph | Plain text below the matched article heading |
 | `custom_index_audit` | DOCX series index headed “Yazı Serileri Dizini” by default, optionally in a separate DOCX | Unique article coverage, omissions, unresolved entries |
 | `chronology_audit` | DOCX, MD, or Markdown directory | Out-of-order pairs and undated articles |
 | `overlap_audit` | Two or more manuscripts or collections | Exact normalized-title overlaps |

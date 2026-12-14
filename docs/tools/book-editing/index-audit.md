@@ -49,6 +49,8 @@ marks parts and Heading 2 marks articles.
   `unlisted` gives article headings with no confirmed match.
 - `matched_entries` includes the TOC and heading paragraph indexes and any
   saved page label. Paragraph indexes are 1-based source positions.
+  To read a matched article's body, pass its `paragraph` to
+  [`manuscript_extract_article`](manuscript-extract-article.md).
 - `unmatched_entries` includes missing or ambiguous heading targets and
   cached titles that differ from their bookmarked headings.
 - `other_heading_entries` lists resolved entries at other recognized heading

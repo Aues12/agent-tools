@@ -1,0 +1,42 @@
+name: manuscript_extract_article
+type: tool
+capability: word_toc_article_extraction
+purpose: Read the text under one article heading selected from a saved Word TOC.
+status: experimental
+deterministic: true
+interfaces:
+  - name: stdin_json
+    entrypoint: tool.py
+    transport: stdin_json
+  - name: python_api
+    entrypoint: tool.py
+    callables:
+      - run
+operations:
+  - name: manuscript_extract_article
+    available_via:
+      - stdin_json
+      - python_api
+    params:
+      path:
+        type: string
+        required: true
+        description: DOCX with a saved automatic Word TOC.
+      toc_paragraph:
+        type: integer
+        required: true
+        description: Positive 1-based paragraph of the selected index_audit entry.
+      article_level:
+        type: integer
+        required: false
+        default: 1
+        description: Use 2 if article titles use the Heading 2 style. Use 1 if they use Heading 1.
+    returns:
+      type: string
+      description: Body text up to the next heading of the same or a higher level.
+side_effects:
+  reads:
+    - reads only the requested DOCX.
+  writes: []
+validation:
+  - python3 -m unittest discover -s book-editing-tools/manuscript_extract_article/tests
