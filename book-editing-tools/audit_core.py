@@ -126,8 +126,22 @@ def manuscript_extract_article(
 ) -> str:
     """Return the text below the heading selected by a saved Word TOC entry.
 
-    The selection is the entry's 1-based `paragraph` in `index_audit`. An
-    unresolved target or a heading outside the requested level raises ValueError.
+    Use the same entry matching rules as `index_audit`.
+
+    Args:
+        path: DOCX containing one automatic Word TOC with saved entries.
+        toc_paragraph: One-based `paragraph` of the selected TOC entry in
+            `index_audit`.
+        article_level: Word heading level that identifies articles (1 or 2).
+
+    Returns:
+        Plain text below the selected heading up to the next heading of the
+        same or a higher level, or the document end. An empty body returns
+        an empty string.
+
+    Raises:
+        ValueError: The input or TOC is invalid, the entry is absent or
+            unresolved, or the target is outside the requested heading level.
     """
     if type(toc_paragraph) is not int or toc_paragraph < 1:
         raise ValueError("toc_paragraph must be a positive integer")

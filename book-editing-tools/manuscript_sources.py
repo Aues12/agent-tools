@@ -331,6 +331,7 @@ def read_word_toc(path: str) -> dict:
 
 
 def _is_heading_one(paragraph: dict) -> bool:
+    """Return whether a DOCX paragraph record resolves to heading level 1."""
     return _heading_level(paragraph) == 1
 
 
@@ -397,6 +398,7 @@ def _date_details(text: str) -> tuple[str | None, str | None]:
 
 
 def _date_from_text(text: str) -> str | None:
+    """Return the recognized date as an ISO string, or None if absent."""
     return _date_details(text)[0]
 
 

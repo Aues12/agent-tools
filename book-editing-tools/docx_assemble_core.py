@@ -147,7 +147,25 @@ def _destination(source: Path, output_path: str | None) -> Path | None:
 
 
 def _preflight_document(source: Path, plan: dict, article_level: int):
-    """Locate article blocks and reject structures we cannot safely rearrange."""
+    """Locate article blocks and check that the source can be rearranged.
+
+    Compare article headings against the inventory and verify that the
+    source digest still matches the validated plan before assembly starts.
+
+    Args:
+        source: Path to the source DOCX.
+        plan: Validated plan containing the source count and digest.
+        article_level: Word heading level that identifies source articles.
+
+    Returns:
+        A tuple containing the loaded document, article XML blocks in source
+        order, existing part heading elements, automatic TOC elements, and
+        source inventory items.
+
+    Raises:
+        ValueError: python-docx is unavailable, the document structure is
+            unsupported, or the headings or source digest fail verification.
+    """
     try:
         from docx import Document
         from docx.oxml.ns import qn
