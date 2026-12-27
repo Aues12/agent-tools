@@ -159,7 +159,8 @@ line_numbers:
   base: 1
   ranges: inclusive
 id_standard:
-  format: "{kind}:{qualified_name}"
+  version: 2
+  format: "{kind}:{encoded_path}[::{local_name}]"
   source_trace: trace.path, trace.line, trace.end_line
 limits:
   - expression-level cards are intentionally excluded from the first version.

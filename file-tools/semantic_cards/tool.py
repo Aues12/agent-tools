@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from urllib.parse import quote
 
 
 _TOOL_DIR = Path(__file__).resolve().parent
@@ -234,6 +235,7 @@ class _CardBuilder:
     def build(self, tree: Mapping[str, Any]) -> dict[str, Any]:
         """Walk the module tree and return the complete card payload."""
         self.module_qualified_name = _module_qualified_name(tree.get("path"))
+        self.module_key = _module_key(tree.get("path"))
         call_graph = self._build_call_graph(tree)
         self.function_levels_by_local_name = _function_levels(call_graph)
         root_id = self._visit_module(tree)
@@ -242,6 +244,7 @@ class _CardBuilder:
 
         return {
             "type": "semantic_cards",
+            "id_version": 2,
             "language": tree.get("language", "python"),
             "path": tree.get("path"),
             "root_ids": [root_id],
@@ -469,7 +472,11 @@ class _CardBuilder:
     ) -> str:
         """Append one card and link it to its parent when present."""
         identity = self._unique_identity(kind, qualified_name)
-        card_id = f"{kind}:{identity}"
+        # Display names are lossy. Only use the local suffix for identity.
+        local = identity.removeprefix(self.module_qualified_name).removeprefix(".")
+        card_id = f"{kind}:{self.module_key}"
+        if local:
+            card_id += f"::{local}"
         clean_detail = _clean_dict(dict(detail or {}))
         trace = _clean_dict(
             {
@@ -674,6 +681,16 @@ def _parse_request(input_data: Any) -> tuple[str, dict[str, Any]]:
         raise ValueError("card_view requires card_id")
 
     return operation, params
+
+
+def _module_key(path_value: Any) -> str:
+    """Keep path components distinct and reserve colons for ID delimiters."""
+    if not isinstance(path_value, str) or not path_value:
+        return "<memory>"
+    path = Path(path_value)
+    if path.is_relative_to(_REPO_ROOT):
+        path = path.relative_to(_REPO_ROOT)
+    return quote(path.as_posix(), safe="/")
 
 
 def _module_qualified_name(path_value: Any) -> str:

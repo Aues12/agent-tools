@@ -17,6 +17,8 @@ def build_card_index(cards: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     for card in _card_list(cards):
         card_id = card.get("id")
         if isinstance(card_id, str):
+            if card_id in result:
+                raise ValueError(f"duplicate card id: {card_id}")
             result[card_id] = dict(card)
     return result
 

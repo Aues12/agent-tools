@@ -31,17 +31,18 @@ class Worker(BaseWorker):
 
 
 class SemanticCardsToolTests(unittest.TestCase):
-    def test_cards_from_source_builds_short_ids_and_trace(self) -> None:
+    def test_cards_from_source_builds_path_ids_and_trace(self) -> None:
         result = cards_from_source(SOURCE, path="file-tools/sample.py")
         ids = {card["id"] for card in result["cards"]}
 
-        self.assertIn("module:sample", ids)
-        self.assertIn("function:sample.helper", ids)
-        self.assertIn("class:sample.Worker", ids)
-        self.assertIn("function:sample.Worker.run", ids)
-        self.assertNotIn("file-tools", " ".join(ids))
+        self.assertIn("module:file-tools/sample.py", ids)
+        self.assertIn("function:file-tools/sample.py::helper", ids)
+        self.assertIn("class:file-tools/sample.py::Worker", ids)
+        self.assertIn("function:file-tools/sample.py::Worker.run", ids)
+        self.assertTrue(all(":file-tools/sample.py" in key for key in ids))
 
-        helper = self._card(result, "function:sample.helper")
+        helper = self._card(result, "function:file-tools/sample.py::helper")
+        self.assertEqual(helper["qualified_name"], "sample.helper")
         self.assertTrue(helper["trace"]["path"].endswith("file-tools/sample.py"))
         self.assertEqual(helper["trace"]["line"], 5)
         self.assertEqual(helper["depth"], 1)
@@ -49,13 +50,13 @@ class SemanticCardsToolTests(unittest.TestCase):
 
     def test_build_cards_preserves_containment_and_relations(self) -> None:
         result = cards_from_source(SOURCE, path="file-tools/sample.py")
-        module = self._card(result, "module:sample")
-        worker = self._card(result, "class:sample.Worker")
-        run_card = self._card(result, "function:sample.Worker.run")
+        module = self._card(result, "module:file-tools/sample.py")
+        worker = self._card(result, "class:file-tools/sample.py::Worker")
+        run_card = self._card(result, "function:file-tools/sample.py::Worker.run")
 
-        self.assertIn("class:sample.Worker", module["children"])
-        self.assertIn("function:sample.Worker.run", worker["children"])
-        self.assertEqual(run_card["parent_id"], "class:sample.Worker")
+        self.assertIn("class:file-tools/sample.py::Worker", module["children"])
+        self.assertIn("function:file-tools/sample.py::Worker.run", worker["children"])
+        self.assertEqual(run_card["parent_id"], "class:file-tools/sample.py::Worker")
         self.assertEqual(module["depth"], 0)
         self.assertEqual(module["level"], 2)
         self.assertEqual(worker["depth"], 1)
@@ -79,8 +80,8 @@ class SemanticCardsToolTests(unittest.TestCase):
         self.assertTrue(
             any(
                 relation["kind"] == "calls"
-                and relation["source_id"] == "function:sample.Worker.run"
-                and relation["target_id"] == "function:sample.helper"
+                and relation["source_id"] == "function:file-tools/sample.py::Worker.run"
+                and relation["target_id"] == "function:file-tools/sample.py::helper"
                 for relation in relations
             )
         )
@@ -107,7 +108,8 @@ class SemanticCardsToolTests(unittest.TestCase):
         self.assertNotIn("statement", kinds)
         self.assertNotIn("block", kinds)
         self.assertIn(
-            "function:sample.Worker.run", {card["id"] for card in result["cards"]}
+            "function:file-tools/sample.py::Worker.run",
+            {card["id"] for card in result["cards"]},
         )
 
     def test_cards_from_file_reads_file(self) -> None:
@@ -118,7 +120,7 @@ class SemanticCardsToolTests(unittest.TestCase):
             result = cards_from_file(path)
 
             self.assertIn(
-                "function:sample.main",
+                f"function:{path.resolve().as_uri().removeprefix('file://')}::main",
                 {card["id"] for card in result["cards"]},
             )
 
@@ -154,7 +156,7 @@ class SemanticCardsToolTests(unittest.TestCase):
         response = json.loads(completed.stdout.decode("utf-8"))
         self.assertTrue(response["success"])
         self.assertIn(
-            "function:sample.main",
+            "function:file-tools/sample.py::main",
             {card["id"] for card in response["result"]["cards"]},
         )
 
@@ -170,9 +172,9 @@ class SemanticCardsToolTests(unittest.TestCase):
             }
         )
 
-        self.assertEqual(result["root_ids"], ["module:example"])
+        self.assertEqual(result["root_ids"], ["module:example.py"])
         self.assertEqual(result["stats"]["cards"], 1)
-        module = self._card(result, "module:example")
+        module = self._card(result, "module:example.py")
         self.assertEqual(module["depth"], 0)
         self.assertEqual(module["level"], 1)
 
@@ -193,9 +195,9 @@ def parse():
             path="pipeline.py",
         )
 
-        self.assertEqual(self._card(result, "function:pipeline.parse")["level"], 1)
-        self.assertEqual(self._card(result, "function:pipeline.build")["level"], 2)
-        self.assertEqual(self._card(result, "function:pipeline.main")["level"], 3)
+        self.assertEqual(self._card(result, "function:pipeline.py::parse")["level"], 1)
+        self.assertEqual(self._card(result, "function:pipeline.py::build")["level"], 2)
+        self.assertEqual(self._card(result, "function:pipeline.py::main")["level"], 3)
 
     def test_run_summary_view_operation(self) -> None:
         cards = cards_from_source(
@@ -213,6 +215,62 @@ def parse():
         self.assertTrue(response["success"])
         self.assertEqual(response["meta"]["operation"], "summary_view")
         self.assertEqual(response["result"]["type"], "semantic_summary_view")
+
+    def test_path_identity_across_modules(self):
+        paths = [
+            "pkg-a/tool.py",
+            "pkg_a/tool.py",
+            "pkg/a.py",
+            "pkg.a.py",
+            "pkg.py",
+            "pkg/__init__.py",
+            "file-tools/pkg.py",
+            "a::b.py",
+            "a%3A%3Ab.py",
+        ]
+        ids = set()
+        for path in paths:
+            cards = cards_from_source(SOURCE, path=path)
+            self.assertEqual(cards["id_version"], 2)
+            current = {c["id"] for c in cards["cards"]}
+            self.assertTrue(ids.isdisjoint(current))
+            ids.update(current)
+            for relation in cards["relations"]:
+                self.assertIn(relation["source_id"], current)
+                if "target_id" in relation:
+                    self.assertIn(relation["target_id"], current)
+        self.assertIn("function:pkg-a/tool.py::Worker.run", ids)
+        self.assertIn("function:pkg_a/tool.py::Worker.run", ids)
+
+    def test_external_files_and_line_shifts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            roots = []
+            for name in ("a", "b"):
+                path = Path(folder) / name / "tool.py"
+                path.parent.mkdir()
+                path.write_text(SOURCE, encoding="utf-8")
+                cards = cards_from_file(
+                    path, include_statements=False, include_blocks=False
+                )
+                shifted = cards_from_source(
+                    "\n" + SOURCE,
+                    path=str(path),
+                    include_statements=False,
+                    include_blocks=False,
+                )
+                self.assertEqual(
+                    [c["id"] for c in cards["cards"]],
+                    [c["id"] for c in shifted["cards"]],
+                )
+                roots.append(cards["root_ids"])
+            self.assertNotEqual(*roots)
+
+    def test_duplicate_view_id_is_rejected(self):
+        cards = cards_from_source(SOURCE)
+        cards["cards"].append(cards["cards"][0])
+        response = run({"operation": "tree_view", "params": {"cards": cards}})
+        self.assertFalse(response["success"])
+        self.assertIn("duplicate card id", str(response))
 
     def _card(self, result: dict[str, object], card_id: str) -> dict[str, object]:
         cards = result["cards"]

@@ -60,7 +60,7 @@ After reading the source and analysis, Codex can create a small
 {
   "sourceHash": "<analysis.result.source.contentHash>",
   "functions": {
-    "function:example.add": {
+    "function:example.py::add": {
       "role": "Calculator",
       "description": "Adds two values.",
       "basis": "The return expression sums the two arguments."

@@ -709,6 +709,17 @@ surface  object
 detail   object
 ```
 
+Semantic Cards results with `id_version: 2` use `module:<path>` and
+`<kind>:<path>::<local-name>`. Use the normalized AST path relative to the
+agent-tools repository when inside it. Keep absolute paths outside it and
+relative paths supplied in a prebuilt AST. Percent-encode the POSIX path
+as UTF-8, leaving slashes and URI unreserved characters intact. Reserve
+`<memory>` for pathless input, scoped to a single result. Preserve the
+extension, punctuation and directory boundaries. Local names include
+enclosing scopes and duplicate suffixes. Blocks and statements may use lines.
+Use emitted IDs for all references within a result. Dotted qualified names
+can collide. Do not join legacy IDs to new IDs by string substitution.
+
 When requested, documented module, class and function cards may include
 `surface.summary` and `detail.documentation`. The original `detail.docstring`
 is preserved. Parameter `type` and `return_type` come from source annotations.
@@ -724,12 +735,12 @@ Minimum example:
 
 ```json
 {
-  "id": "function:example.main",
+  "id": "function:example.py::main",
   "kind": "function",
   "title": "main",
   "depth": 1,
   "level": 3,
-  "parent_id": "module:example",
+  "parent_id": "module:example.py",
   "children": [],
   "qualified_name": "example.main",
   "trace": {

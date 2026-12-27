@@ -58,7 +58,7 @@ A Semantic Card contains several complementary dimensions of information.
 | `id` | Card identity. |
 | `kind` | Type of code component. |
 | `title` | Readable component name. |
-| `qualified_name` | Qualified component identity. |
+| `qualified_name` | Dotted display name, potentially shared by different files. |
 | `depth` | Structural nesting. |
 | `level` | Architectural height. |
 | `parent_id` | Containing card, when present. |
@@ -72,19 +72,19 @@ A Semantic Card contains several complementary dimensions of information.
 Card identifiers follow the semantic form:
 
 ```text
-{kind}:{qualified_name}
+{kind}:{encoded_path}[::{local_name}]
 ```
 
 Examples:
 
 ```text
-module:example
-class:example.Parser
-function:example.Parser.parse
-statement:example.Parser.parse@L12
+module:example.py
+class:example.py::Parser
+function:example.py::Parser.parse
+statement:example.py::Parser.parse@L12
 ```
 
-Duplicate identities receive a numerical suffix.
+Version 2 preserves the file path. Duplicate local identities receive a numerical suffix. Copy IDs from the current result when querying a view.
 
 Source locations are preserved separately through the `trace` field, which may contain the source path, starting line, and ending line.
 

@@ -52,7 +52,9 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
             "def add(x):\n    return x + 1\n\ndef main():\n    return add(2)\n"
         )
         cards = analysis["ui"]["semanticCards"]
-        function = next(card for card in cards if card["id"].endswith(".add"))
+        function = next(
+            card for card in cards if card["id"] == "function:<memory>::add"
+        )
         self.assertIn("dfg", function)
         self.assertTrue(any(card["relations"] for card in cards))
         for card in cards:
@@ -94,7 +96,7 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
             {
                 "sourceHash": analysis["source"]["contentHash"],
                 "functions": {
-                    "function:sample.mystery": {
+                    "function:sample.py::mystery": {
                         "role": "Transformer",
                         "description": "Doubles the supplied value.",
                         "basis": "The return expression multiplies value by two.",
@@ -150,7 +152,7 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
                     "recognition": {
                         "sourceHash": analysis["source"]["contentHash"],
                         "functions": {
-                            "function:uploaded.parse_value": {
+                            "function:<memory>::parse_value": {
                                 "role": "Parser",
                                 "description": "",
                                 "basis": "Code.",
@@ -185,7 +187,9 @@ def calculate_total(price, quantity):
         self.assertGreater(result["stats"]["cpgEdges"], 0)
         cards = result["ui"]["semanticCards"]
         function_card = next(
-            card for card in cards if card["id"] == "function:sample.calculate_total"
+            card
+            for card in cards
+            if card["id"] == "function:sample.py::calculate_total"
         )
         self.assertEqual(function_card["kind"], "function")
         self.assertEqual(function_card["phase"], "Transformation")

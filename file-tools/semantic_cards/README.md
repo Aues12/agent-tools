@@ -26,19 +26,24 @@ In Semantic Observatory terms:
 
 ## ID Standard
 
-Card IDs use the short semantic form:
+New results declare `id_version: 2`. IDs preserve the source path, including
+directory punctuation, extensions and package initializers. The module has no
+local suffix. See [identity rules](../../standards/SCHEMA_SPEC.md#semantic-card).
+Pass the emitted ID to views and recognition requests. Old saved sets remain
+readable with their own IDs. Regenerate cards and renew references before
+combining files. The dotted `qualified_name` remains a display and search field.
 
 ```text
-{kind}:{qualified_name}
+{kind}:{encoded_path}[::{local_name}]
 ```
 
 Examples:
 
 ```text
-module:semantic_ast.tool
-function:semantic_ast.tool.run
-class:semantic_ast.parser.Parser
-statement:semantic_ast.tool.run@L74
+module:file-tools/semantic_ast/tool.py
+function:file-tools/semantic_ast/tool.py::run
+class:file-tools/semantic_ast/parser.py::Parser
+statement:file-tools/semantic_ast/tool.py::run@L74
 ```
 
 Source location lives in `trace`:
@@ -154,7 +159,7 @@ Build a compact view for one card from an existing semantic card result.
   "operation": "card_view",
   "params": {
     "cards": { "... semantic_cards result ..." },
-    "card_id": "function:sample.main"
+    "card_id": "function:sample.py::main"
   }
 }
 ```
@@ -166,7 +171,8 @@ Build a compact view for one card from an existing semantic card result.
   "type": "semantic_cards",
   "language": "python",
   "path": "example.py",
-  "root_ids": ["module:example"],
+  "id_version": 2,
+  "root_ids": ["module:example.py"],
   "cards": [],
   "relations": [],
   "stats": {}
