@@ -23,7 +23,7 @@ printf '%s\n' '{"operation":"build_dfg_from_file","params":{"path":"file-tools/s
 ```
 
 The response contains a `data_flow_graph` under `result`, with nodes and edges
-grouped by function. See the [DFG specification](../../standards/SCHEMA_SPEC.md#semantic_dfg-result)
+grouped by function. See the [DFG specification](../../schemas/graphs/data-flow-graph.md#semantic_dfg-result)
 for field definitions.
 
 | Operation | Use it when you have |

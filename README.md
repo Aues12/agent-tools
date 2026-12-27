@@ -54,6 +54,7 @@ and limits.
 
 ## Where to go next
 
+- [Browse data contracts and validation schemas](schemas/README.md).
 - **Use a tool:** Read its local contract and example. **Extend one:** Read
   its local instructions and tests; consult the
   [tool](standards/TOOL_SPEC.md) or [skill](standards/SKILL_SPEC.md) contract
@@ -75,7 +76,7 @@ and limits.
   the user or agent.
 - **Explore context:** [Playground](agent-playground/README.md), and [memory](memory/README.md)
   record prototypes, examples, and research. For documentation work, see the
-  [documentation principles](memory/procedural/DOCUMENTATION_PRINCIPLES.md).
+  [documentation principles](memory/procedural/documentation/DOCUMENTATION_PRINCIPLES.md).
 
 The registry labels tools `experimental`, including tested ones; it does not
 promise cross-version API stability.
@@ -100,6 +101,7 @@ called through `semantic_ast`; the manuscript tools share the
 | ↳ [call_graph](file-tools/semantic_ast/call_graph/README.md) | Extracts local function-call relations. |
 | [semantic_cards](file-tools/semantic_cards/README.md) | Builds navigable code cards and relations. |
 | [code_symbol_index](file-tools/code_symbol_index/README.md) | Finds modules, classes and functions across Semantic Cards results. |
+| [analysis_artifacts](file-tools/analysis_artifacts/README.md) | Saves, loads, lists and checks project-local JSON analysis results. |
 | [semantic_cfg](file-tools/semantic_cfg/README.md) | Builds local control-flow graphs. |
 | [semantic_dfg](file-tools/semantic_dfg/README.md) | Builds local data-flow graphs. |
 | [semantic_cpg](file-tools/semantic_cpg/README.md) | Merges AST, control, data, and call graphs. |

@@ -1,5 +1,5 @@
 import Ajv from "ajv";
-import cardSchema from "../../../../standards/observatory-card.schema.json" with { type: "json" };
+import cardSchema from "../../../../schemas/observatory/observatory-card.schema.json" with { type: "json" };
 
 const validateCard = new Ajv().compile(cardSchema);
 

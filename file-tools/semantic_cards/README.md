@@ -28,7 +28,7 @@ In Semantic Observatory terms:
 
 New results declare `id_version: 2`. IDs preserve the source path, including
 directory punctuation, extensions and package initializers. The module has no
-local suffix. See [identity rules](../../standards/SCHEMA_SPEC.md#semantic-card).
+local suffix. See [identity rules](../../schemas/code-analysis/semantic-cards.md#semantic-card).
 Pass the emitted ID to views and recognition requests. Old saved sets remain
 readable with their own IDs. Regenerate cards and renew references before
 combining files. The dotted `qualified_name` remains a display and search field.

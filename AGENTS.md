@@ -35,7 +35,8 @@ Read only the context needed for the current task:
    tool descriptions.
 3. To **change a tool**, read its local `AGENTS.md`, implementation, and
    tests. Consult `USE_TOOL.md` for the shared invocation envelope.
-4. Read `standards/` when changing contracts or adding capabilities, and
+4. Find individual data contracts in [schemas/README.md](schemas/README.md).
+   Read `standards/` when changing contracts or adding capabilities, and
    `FUTURE_IMPROVEMENTS.md` only for roadmap work.
 
 ---
@@ -95,6 +96,7 @@ The architecture is intentionally:
 ```text
 agent-tools/
 │
+├── schemas/            # data contracts and validation schemas
 ├── standards/          # specs and naming rules
 ├── templates/          # starter templates for tools/skills
 ├── meta-skills/        # skills that create/maintain ecosystem assets
