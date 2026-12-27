@@ -1,0 +1,38 @@
+{
+  "operation": "search_symbols",
+  "params": {
+    "index": {
+      "type": "code_symbol_index",
+      "version": "0.1.0",
+      "symbols": {
+        "function:example.py::run": {
+          "id": "function:example.py::run",
+          "name": "run",
+          "qualified_name": "example.run",
+          "kind": "function",
+          "parent_id": "module:example.py",
+          "source": {
+            "path": "example.py",
+            "line": 1,
+            "end_line": 1
+          }
+        },
+        "module:example.py": {
+          "id": "module:example.py",
+          "name": "example",
+          "qualified_name": "example",
+          "kind": "module",
+          "parent_id": null,
+          "source": {
+            "path": "example.py",
+            "line": 1,
+            "end_line": 1
+          }
+        }
+      }
+    },
+    "name": "run",
+    "kind": "function",
+    "scope": "module:example.py"
+  }
+}

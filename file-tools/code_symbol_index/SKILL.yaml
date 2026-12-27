@@ -1,0 +1,55 @@
+name: code_symbol_index
+type: tool
+capability: semantic_code_navigation
+purpose: Build and query a deterministic project symbol index from Semantic Cards v2 results.
+status: experimental
+deterministic: true
+search_terms: [symbol lookup, symbol search, class members, module scope]
+interfaces:
+  - name: stdin_json
+    entrypoint: tool.py
+    transport: stdin_json
+  - name: python_api
+    entrypoint: tool.py
+    callables: [build_index, find_symbol, search_symbols, run]
+operations:
+  - name: build_index
+    available_via: [stdin_json, python_api]
+    params:
+      cards:
+        type: array
+        required: true
+        description: Nonempty array of path-backed semantic_cards v2 results. A single result object is also accepted.
+    returns:
+      type: object
+      description: code_symbol_index 0.1.0 with symbols keyed by card ID.
+  - name: find_symbol
+    available_via: [stdin_json, python_api]
+    params:
+      index: {type: object, required: true}
+      id: {type: string, required: true}
+    returns:
+      type: object
+      description: One record with id, name, kind, qualified_name, parent_id and source.
+  - name: search_symbols
+    available_via: [stdin_json, python_api]
+    params:
+      index: {type: object, required: true}
+      name: {type: string, required: false, description: Exact case-sensitive card title.}
+      kind: {type: string, required: false, enum: [module, class, function]}
+      parent_id: {type: string, required: false, description: Direct symbol children only.}
+      scope: {type: string, required: false, description: Strict descendants of this symbol ID.}
+    returns:
+      type: array
+      description: All matching records ordered by ID. Filters are combined with AND.
+side_effects:
+  reads: [Supplied JSON only.]
+  writes: []
+line_numbers:
+  base: 1
+  ranges: inclusive
+failure_modes:
+  - Invalid or duplicate cards and unknown scopes fail explicitly.
+  - Missing exact IDs raise LookupError. Empty searches return an empty array.
+validation:
+  - python3 -m unittest discover -s file-tools/code_symbol_index/tests

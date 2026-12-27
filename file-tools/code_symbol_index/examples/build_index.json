@@ -1,0 +1,93 @@
+{
+  "operation": "build_index",
+  "params": {
+    "cards": [
+      {
+        "type": "semantic_cards",
+        "id_version": 2,
+        "language": "python",
+        "path": "example.py",
+        "root_ids": [
+          "module:example.py"
+        ],
+        "cards": [
+          {
+            "id": "module:example.py",
+            "kind": "module",
+            "title": "example",
+            "depth": 0,
+            "level": 1,
+            "qualified_name": "example",
+            "surface": {
+              "title": "example",
+              "subtitle": "module \u00b7 L1"
+            },
+            "detail": {
+              "line_count": 1,
+              "stats": {
+                "nodes": 3,
+                "functions": 1,
+                "classes": 0,
+                "imports": 0,
+                "assignments": 0
+              }
+            },
+            "trace": {
+              "path": "example.py",
+              "line": 1,
+              "end_line": 1
+            },
+            "children": [
+              "function:example.py::run"
+            ]
+          },
+          {
+            "id": "function:example.py::run",
+            "kind": "function",
+            "title": "run",
+            "depth": 1,
+            "level": 1,
+            "parent_id": "module:example.py",
+            "qualified_name": "example.run",
+            "surface": {
+              "title": "run",
+              "subtitle": "function \u00b7 L1"
+            },
+            "detail": {
+              "async": false
+            },
+            "trace": {
+              "path": "example.py",
+              "line": 1,
+              "end_line": 1
+            },
+            "children": []
+          }
+        ],
+        "relations": [
+          {
+            "kind": "contains",
+            "source_id": "module:example.py",
+            "target_id": "function:example.py::run",
+            "trace": {
+              "path": "/Users/eminaliertenu/Coding/GitHub/agent-tools/example.py",
+              "line": 1,
+              "end_line": 1
+            }
+          }
+        ],
+        "stats": {
+          "cards": 2,
+          "relations": 1,
+          "card_kinds": {
+            "function": 1,
+            "module": 1
+          },
+          "relation_kinds": {
+            "contains": 1
+          }
+        }
+      }
+    ]
+  }
+}

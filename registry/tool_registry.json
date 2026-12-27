@@ -763,6 +763,36 @@
           ]
         }
       ]
+    },
+    {
+      "name": "code_symbol_index",
+      "capability": "semantic_code_navigation",
+      "path": "file-tools/code_symbol_index",
+      "entrypoint": "tool.py",
+      "transport": "stdin_json",
+      "status": "experimental",
+      "operations": [
+        "build_index",
+        "find_symbol",
+        "search_symbols"
+      ],
+      "interfaces": [
+        {
+          "name": "stdin_json",
+          "entrypoint": "tool.py",
+          "transport": "stdin_json"
+        },
+        {
+          "name": "python_api",
+          "entrypoint": "tool.py",
+          "callables": [
+            "build_index",
+            "find_symbol",
+            "search_symbols",
+            "run"
+          ]
+        }
+      ]
     }
   ]
 }
