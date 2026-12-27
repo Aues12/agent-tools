@@ -5,4 +5,4 @@ For ordinary use, read only the selected sub-tool's `SKILL.yaml` and example; us
 When extending a sub-tool, keep its stdin JSON and Python API aligned, update its metadata and registry entry, and test normal, invalid, and boundary inputs. Put source parsing in `manuscript_sources.py`, inventory construction in `inventory_core.py`, audits in `audit_core.py`, and plan types in `book_model.py`. Keep `common.py` as the stable compatibility/JSON entrypoint; do not add new business logic there. Keep DOCX assembly's preflight, mutation, and verification stages separate in `docx_assemble_core.py`. Avoid one-off scripts in a chat.
 
 For docstrings, implementation notes, and generated API references, follow the
-[code documentation specification](../standards/CODE_DOCUMENTATION_SPEC.md).
+[code documentation specification](../memory/procedural/documentation/CODE_DOCUMENTATION_SPEC.md).

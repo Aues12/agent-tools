@@ -300,4 +300,4 @@ The objective is meaningful understanding, not maximum comment density or docstr
 
 ## Related Standards
 
-- [Tool Documentation Specification](TOOL_DOCUMENTATION_SPEC.md)
+- [Tool Documentation Specification](../../../standards/TOOL_DOCUMENTATION_SPEC.md)

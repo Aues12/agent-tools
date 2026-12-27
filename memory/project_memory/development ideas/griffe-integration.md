@@ -117,7 +117,7 @@ The original repository inspection established the following:
 - [Call Graph](../../../file-tools/semantic_ast/call_graph/call_graph.py) consumes normalized AST and uses local qualified function names, paths and line ranges.
 - [Semantic DFG](../../../docs/tools/code-analysis/semantic-dfg.md) and [Semantic CFG](../../../docs/tools/code-analysis/semantic-cfg.md) consume normalized AST and are local to function scopes.
 - [Viewer parser](../../../visual-tools/semantic_graph_viewer/src/data/graph.ts) accepts semantic_graph v0.1.0 with positive integer node and edge IDs and attributes. Existing code analysis outputs cannot be passed directly to it.
-- [mkdocs.yml](../../../mkdocs.yml) uses Google-style docstrings and book-editing-tools as the Python handler search path. The [Code Documentation Specification](../../../standards/CODE_DOCUMENTATION_SPEC.md) likewise specifies Google-style docstrings.
+- [mkdocs.yml](../../../mkdocs.yml) uses Google-style docstrings and book-editing-tools as the Python handler search path. The [Code Documentation Specification](../../procedural/documentation/CODE_DOCUMENTATION_SPEC.md) likewise specifies Google-style docstrings.
 
 ### Identity and graph contracts
 

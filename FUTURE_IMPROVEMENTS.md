@@ -10,7 +10,7 @@ Last reviewed: 2026-12-14.
 
 - Continue applying and refining the contracts in `standards/`.
 - Improve documentation, examples, tests, and post-hoc verification.
-- Apply `CODE_DOCUMENTATION_SPEC.md` and `TOOL_DOCUMENTATION_SPEC.md`:
+- Apply [CODE_DOCUMENTATION_SPEC.md](memory/procedural/documentation/CODE_DOCUMENTATION_SPEC.md) and `TOOL_DOCUMENTATION_SPEC.md`:
   explanatory sufficiency, high information density, low cognitive burden,
   and minimal working examples that are verified where possible.
 - Mature registry metadata, existing tool discovery, contract validation,
