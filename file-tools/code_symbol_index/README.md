@@ -6,7 +6,6 @@ one project's [Semantic Cards](../semantic_cards/README.md) results.
 ## Operations and interfaces
 
 Use Python functions in [tool.py](tool.py) or send one JSON request on stdin.
-For JSON, pass each preceding response's `result` as the next input.
 
 | Operation | Input | Result |
 | --- | --- | --- |
@@ -20,13 +19,101 @@ for all descendants excluding the scope itself. Unknown scope IDs fail.
 Methods and nested functions use kind `function`. Blocks and statements are
 skipped when identifying the closest enclosing symbol.
 
-## Usage
+## JSON stdin / stdout
 
-Run these commands from the repository root.
+Send one JSON object with `operation` and `params` to `tool.py` on standard
+input, then close stdin. The tool writes one JSON response to standard output.
+
+1. Pass the `result` from Semantic Cards, or an array of such results, as
+   `params.cards` in [build_index](examples/build_index.json).
+2. Reuse the **build_index response's `result`** as `params.index` for every
+   [find_symbol](examples/find_symbol.json) or [search_symbols](examples/search_symbols.json)
+   request. The CLI keeps no state between requests.
+
+### Request (stdin)
+
+This complete request finds functions named `run` inside the example module.
+
+```json
+{
+  "operation": "search_symbols",
+  "params": {
+    "index": {
+      "type": "code_symbol_index",
+      "version": "0.1.0",
+      "symbols": {
+        "function:example.py::run": {
+          "id": "function:example.py::run",
+          "name": "run",
+          "qualified_name": "example.run",
+          "kind": "function",
+          "parent_id": "module:example.py",
+          "source": {
+            "path": "example.py",
+            "line": 1,
+            "end_line": 1
+          }
+        },
+        "module:example.py": {
+          "id": "module:example.py",
+          "name": "example",
+          "qualified_name": "example",
+          "kind": "module",
+          "parent_id": null,
+          "source": {
+            "path": "example.py",
+            "line": 1,
+            "end_line": 1
+          }
+        }
+      }
+    },
+    "name": "run",
+    "kind": "function",
+    "scope": "module:example.py"
+  }
+}
+```
+
+### Response (stdout)
+
+```json
+{
+  "success": true,
+  "message": "search_symbols completed",
+  "result": [
+    {
+      "id": "function:example.py::run",
+      "name": "run",
+      "qualified_name": "example.run",
+      "kind": "function",
+      "parent_id": "module:example.py",
+      "source": {
+        "path": "example.py",
+        "line": 1,
+        "end_line": 1
+      }
+    }
+  ],
+  "meta": {
+    "operation": "search_symbols"
+  }
+}
+```
+
+A successful search with no matches returns `result: []` and exit code 0.
+An unknown ID in `find_symbol` produces `success: false`, a `message`,
+an `error` object with `type` and `message`, and exit code 1.
+
+### Run the example
+
+From the repository root, use shell redirection to send the same request to stdin.
 
 ```sh
 python3 file-tools/code_symbol_index/tool.py < file-tools/code_symbol_index/examples/search_symbols.json
 ```
+
+## Python API
 
 Build once and reuse the result in Python. File reading belongs to the caller.
 
@@ -43,8 +130,7 @@ for hit in search_symbols(index, name="run", kind="function"):
 print(find_symbol(index, "module:file-tools/semantic_cards/tool.py"))
 ```
 
-Run with `PYTHONPATH=file-tools`. The CLI is stateless. Each query needs the
-full index. Direct lookup uses the ID map and filtered searches scan records.
+Run with `PYTHONPATH=file-tools`. Direct lookup uses the ID map and filtered searches scan records.
 
 ## Data and limits
 
@@ -56,4 +142,4 @@ cycles and invalid line ranges are rejected at build time. Records retain
 Keep the original cards for documentation and relations.
 
 No source parsing, file writes, freshness checks or import resolution.
-See [SKILL.yaml](SKILL.yaml) and [card identity](../../standards/SCHEMA_SPEC.md#semantic-card).
+See [SKILL.yaml](SKILL.yaml) and [card identity](../../schemas/code-analysis/semantic-cards.md#semantic-card).
