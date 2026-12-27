@@ -33,3 +33,17 @@ keep the JSON file to reopen the analysis in another browser or computer.
 
 Run `npm test` for JSON loading checks and `npm run build` for the production
 build. The [local instructions](AGENTS.md) describe the viewer's boundaries.
+
+## Structured source documentation
+
+From the repository root, generate a new analysis with the optional analysis extra.
+
+```sh
+uv run --locked --extra analysis python semantic-observatory analyze example.py --documentation -o documented.json
+```
+
+Open the JSON in Observatory and select a card in Overview. The pipeline option
+`include_documentation: true` on `analyze_source` or `analyze_file` adds
+`documentation` to documented UI cards. It defaults to false. Source annotations
+and docstring types are separate. Expand Original docstring for the full text.
+Older files keep their source description. Missing Griffe yields a warning.

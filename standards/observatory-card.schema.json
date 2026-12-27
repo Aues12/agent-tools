@@ -2,7 +2,34 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Semantic Observatory UI card",
   "type": "object",
+  "definitions": {
+    "documentationEntries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "type": {"type": "string"},
+          "documented_type": {"type": "string"},
+          "description": {"type": "string"}
+        }
+      }
+    }
+  },
   "properties": {
+    "documentation": {
+      "type": "object",
+      "properties": {
+        "summary": {"type": "string"},
+        "description": {"type": "string"},
+        "return_type": {"type": "string"},
+        "parameters": {"$ref": "#/definitions/documentationEntries"},
+        "attributes": {"$ref": "#/definitions/documentationEntries"},
+        "returns": {"$ref": "#/definitions/documentationEntries"},
+        "raises": {"$ref": "#/definitions/documentationEntries"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "id": {
       "type": "string"
     },

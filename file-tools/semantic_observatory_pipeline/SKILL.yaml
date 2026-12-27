@@ -35,6 +35,11 @@ operations:
         type: boolean
         required: false
         default: false
+      include_documentation:
+        type: boolean
+        required: false
+        default: false
+        description: Include structured Google docstrings via the analysis extra.
       include_blocks:
         type: boolean
         required: false
@@ -62,6 +67,11 @@ operations:
         type: boolean
         required: false
         default: false
+      include_documentation:
+        type: boolean
+        required: false
+        default: false
+        description: Include structured Google docstrings via the analysis extra.
       include_blocks:
         type: boolean
         required: false

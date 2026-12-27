@@ -20,6 +20,29 @@ spec.loader.exec_module(tool)
 
 
 class SemanticObservatoryPipelineTests(unittest.TestCase):
+    def test_optional_documentation_in_ui(self):
+        source = (
+            'def f(x: int):\n    """Count.\n\n    Args:\n        x: Units.\n    """'
+        )
+        plain = tool.analyze_source(source)
+        self.assertNotIn("documentation", plain["ui"]["semanticCards"][1])
+        response = tool.run(
+            {
+                "operation": "analyze_source",
+                "params": {"source": source, "include_documentation": True},
+            }
+        )
+        result = response["result"]
+        card = result["ui"]["semanticCards"][1]
+        detail = result["artifacts"]["semantic_cards"]["cards"][1]["detail"]
+        self.assertEqual(card["documentation"], detail["documentation"])
+        self.assertIn("Args:", card["sourceDescription"])
+        self.assertEqual(card["summary"], "Count.")
+        if importlib.util.find_spec("griffe"):
+            self.assertEqual(card["documentation"]["parameters"][0]["type"], "int")
+        else:
+            self.assertIn("warnings", card["documentation"])
+
     def test_generated_cards_follow_the_shared_schema(self):
         schema_path = TOOL_PATH.parents[2] / "standards/observatory-card.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))

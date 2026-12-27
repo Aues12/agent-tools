@@ -19,6 +19,7 @@ def main() -> int:
     analyze = commands.add_parser("analyze", help="Analyze one Python file")
     analyze.add_argument("source", type=Path, help="Python source file")
     analyze.add_argument("-o", "--output", type=Path, default=Path("role-analysis.json"))
+    analyze.add_argument("--documentation", action="store_true", help="Parse Google docstrings with Griffe (analysis extra)")
     analyze.add_argument("--rules", type=Path, help="Alternative role-definition-rules.json")
     commands.add_parser("view", help="Start the local JSON viewer")
     args = parser.parse_args()
@@ -39,6 +40,8 @@ def main() -> int:
         print(f"Source file not found: {args.source}", file=sys.stderr)
         return 2
     params = {"path": str(args.source.resolve())}
+    if args.documentation:
+        params["include_documentation"] = True
     if args.rules is not None:
         params["rules_path"] = str(args.rules.resolve())
     request = json.dumps({"operation": "analyze_file", "params": params})

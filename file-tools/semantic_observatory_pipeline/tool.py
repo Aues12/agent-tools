@@ -108,6 +108,7 @@ def analyze_source(
     include_statements: bool = False,
     include_blocks: bool = False,
     rules_path: str | Path | None = None,
+    include_documentation: bool = False,
 ) -> dict[str, Any]:
     """Analyze Python source and return artifacts plus Flat View UI data."""
     if not isinstance(source, str) or not source.strip():
@@ -122,6 +123,7 @@ def analyze_source(
         tree,
         include_statements=include_statements,
         include_blocks=include_blocks,
+        include_documentation=include_documentation,
     )
     dfg = _semantic_dfg.build_dfg(tree)
     cpg = _semantic_cpg.build_cpg(tree=tree, dfg=dfg)
@@ -143,6 +145,7 @@ def analyze_file(
     include_statements: bool = False,
     include_blocks: bool = False,
     rules_path: str | Path | None = None,
+    include_documentation: bool = False,
 ) -> dict[str, Any]:
     """Analyze a Python file and return artifacts plus Flat View UI data."""
     source_path = Path(path)
@@ -152,6 +155,7 @@ def analyze_file(
         path=str(source_path),
         include_statements=include_statements,
         include_blocks=include_blocks,
+        include_documentation=include_documentation,
         rules_path=rules_path,
     )
 
@@ -308,6 +312,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 display_path=params.get("display_path"),
                 include_statements=bool(params.get("include_statements", False)),
                 include_blocks=bool(params.get("include_blocks", False)),
+                include_documentation=params.get("include_documentation", False),
                 rules_path=params.get("rules_path"),
             )
             message = "Analyzed Python source for Semantic Observatory"
@@ -317,6 +322,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 encoding=params.get("encoding", "utf-8"),
                 include_statements=bool(params.get("include_statements", False)),
                 include_blocks=bool(params.get("include_blocks", False)),
+                include_documentation=params.get("include_documentation", False),
                 rules_path=params.get("rules_path"),
             )
             message = "Analyzed Python file for Semantic Observatory"
@@ -469,6 +475,8 @@ def _adapt_card(
         },
         "relations": [_adapt_relation(relation) for relation in relations],
     }
+    if isinstance(detail.get("documentation"), Mapping):
+        adapted["documentation"] = detail["documentation"]
     if dfg is not None:
         adapted["dfg"] = dfg
     return adapted
@@ -582,6 +590,9 @@ def _visible_relations(
 
 
 def _summary(card: Mapping[str, Any]) -> str:
+    surface = card.get("surface")
+    if isinstance(surface, Mapping) and isinstance(surface.get("summary"), str):
+        return surface["summary"]
     detail = card.get("detail") if isinstance(card.get("detail"), Mapping) else {}
     for key in ("summary", "docstring", "test"):
         value = detail.get(key)

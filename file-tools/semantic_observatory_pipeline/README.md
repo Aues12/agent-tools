@@ -115,3 +115,17 @@ for the distinction between observation and interpretation.
 Run `python3 -m unittest discover -s file-tools/semantic_observatory_pipeline/tests`
 for the tool's tests. The [local contract](SKILL.yaml) lists all operations and
 side effects.
+
+## Structured source documentation
+
+From the repository root, generate a new analysis with the optional analysis extra.
+
+```sh
+uv run --locked --extra analysis python semantic-observatory analyze example.py --documentation -o documented.json
+```
+
+Open the JSON in Observatory and select a card in Overview. The pipeline option
+`include_documentation: true` on `analyze_source` or `analyze_file` adds
+`documentation` to documented UI cards. It defaults to false. Source annotations
+and docstring types are separate. Expand Original docstring for the full text.
+Older files keep their source description. Missing Griffe yields a warning.

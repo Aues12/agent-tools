@@ -1,3 +1,5 @@
+import { SourceDocumentation } from "./SourceDocumentation.jsx";
+
 function lineRange(source) {
   return `${source.line}-${source.endLine}`;
 }
@@ -85,7 +87,7 @@ export function CardDetailPanel({
               <p><strong>Depth</strong> counts nesting in the source tree (module = 0).</p>
               <p><strong>Level</strong> is the longest local call chain beneath a function.</p>
             </div>
-            {card.sourceDescription && <div><h3>Source description</h3><p>{card.sourceDescription}</p></div>}
+            <SourceDocumentation card={card} />
             {card.inferredDescription && <div><h3>Agent description</h3><p>{card.inferredDescription}</p></div>}
             {card.userCorrection && <div><h3>Saved correction</h3><p>{card.userCorrection.role}{card.userCorrection.description ? ` — ${card.userCorrection.description}` : ""}</p></div>}
             <div>

@@ -71,3 +71,12 @@ test("validates nested card fields using the shared schema", () => {
   card.dfg.edges[0].source = false;
   assert.throws(() => parseAnalysisFile(JSON.stringify(payload)), /unsupported card shape/);
 });
+
+test("preserves structured documentation and rejects malformed section data", () => {
+  const file = structuredClone(analysis);
+  const documentation = { parameters: [{ name: "x", type: "int", description: "Units." }] };
+  file.ui.semanticCards[0].documentation = documentation;
+  assert.deepEqual(parseAnalysisFile(JSON.stringify(file)).semanticCards[0].documentation, documentation);
+  documentation.parameters[0].description = {};
+  assert.throws(() => parseAnalysisFile(JSON.stringify(file)));
+});
