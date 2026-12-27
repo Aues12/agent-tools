@@ -190,3 +190,18 @@ Commit-backed milestones:
 Commit-backed milestone: manuscript replacement, book edition comparison, and
 graph JSON drop reached the dev main branch; see
 [November notes](chronology/2026-11.md).
+
+## 2026-12-13–14
+
+Commit-backed milestone: automatic Word TOC auditing and custom series-index
+auditing became separate operations. A read-only tool now extracts the text
+of a TOC-selected article using shared matching and heading rules. See
+[December notes](chronology/2026-12.md).
+
+## 2026-12-24–27
+
+Semantic Cards gained structured documentation and path-based identities.
+Code Symbol Index made definitions searchable across files, and Analysis
+Artifacts added local storage and integrity checks. Data contracts moved to
+a [schema directory](../../schemas/README.md), with separate guidance for
+explaining code to maintainers. See [December notes](chronology/2026-12.md).
