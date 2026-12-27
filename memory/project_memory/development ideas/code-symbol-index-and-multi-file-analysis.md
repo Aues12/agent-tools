@@ -84,3 +84,33 @@ Code Symbol Index'in amacı yeni bir bilgi kaynağı oluşturmak değil, mevcut 
 Bu yaklaşım, Fractal Architecture, Progressive Disclosure ve Continuity Across Abstraction ilkeleriyle birlikte değerlendirilebilir.
 
 **Expand the scope of observation without duplicating the mechanisms of observation.**
+
+## 8. Analysis Artifacts — önerilen yerleşim
+
+İlk analizden sonra sorgular güncel kayıtları yeniden kullanabilir. Dosya yolu
+modül klasörüne aktarılırken uzantı da korunur. Böylece `pkg.py` ile
+`pkg/__init__.py` için farklı dizinler oluşur.
+
+```text
+.analysis/
+├── manifest.json
+├── modules/
+│   └── inventory/
+│       └── planning.py/
+│           ├── semantic_cards.json
+│           ├── call_graph.json
+│           ├── dfg.json
+│           └── cfg.json
+├── indexes/symbol_index.json
+├── graphs/project_call_graph.json
+└── cache/semantic_ast/
+```
+
+Manifest kaynak yolunu, içerik özetini, analiz ayarlarını, çıktı konumlarını
+ve kimlik sürümünü eşleştirir. Yalnızca istenen çıktılar saklanır. İndeks
+kimlik, ad, hiyerarşik ad, tür, kaynak konumu ve üst sembol kimliğini taşır.
+Dokümantasyon ve ilişkiler kart dosyasından okunur.
+
+Semantic Cards v2 yol tabanlı kimlikleri kullanıyor. Proje indeksi kurulurken
+harici proje kökü açıkça belirlenmeli. Yolsuz girdiler tek analizle sınırlı
+tutulmalı. Bu dizin yapısı taslak aşamasında, araçlar otomatik olarak yazmaz.

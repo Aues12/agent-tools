@@ -19,7 +19,7 @@ Analiz araçları görselleştirme sisteminden bağımsız çalışabilmelidir.
 
 ## 3. Graph Schema Architecture
 
-Bütün grafik türleri ortak bir Graph Schema üzerine inşa edilebilir. Her grafik türü kendi semantiğine uygun genişletilmiş bir JSON Schema'ya sahip olur.
+[Fizibilite ve mimari karar](code-analysis-feasibility.md) doğrultusunda bütün grafik türleri ortak Graph şemasını temel alacak. Üreticiler özelleşmiş şemalara doğrudan uygun çıktı verecek. Viewer bu çıktıları adaptör kullanmadan okuyacak. Uyumsuz değişiklikler yeni bir sözleşme sürümü olarak belgelenecek. Her grafik türü kendi semantiğine uygun genişletilmiş bir JSON Schema'ya sahip olur.
 
 ```text
 Graph
@@ -49,7 +49,7 @@ Her grafik, aynı kod tabanına yöneltilen farklı bir inceleme perspektifidir.
 
 ## 4. Graph Registry
 
-Görselleştirme sistemi içerisinde bir Graph Registry oluşturulması önerilir. Registry, grafik türleri ile bunlara karşılık gelen veri şemaları ve görselleştirme profilleri arasındaki ilişkiyi yönetir.
+Graph Registry, grafik türü ve şema sürümüne göre seçim yapar. Registry, grafik türleri ile bunlara karşılık gelen veri şemaları ve görselleştirme profilleri arasındaki ilişkiyi yönetir.
 
 ```yaml
 graph_types:
@@ -234,7 +234,7 @@ Gerektiğinde bilginin kaynağı ve çözümlenme durumu graph verisi içerisind
 5. Documentation Extraction
 6. Documentation-Driven Node Cards
 7. Object & Type Graph Tool
-8. Data Flow Graph Tool
+8. Existing DFG and CFG integration with specialized schemas
 9. Cross-Graph Navigation
 10. Source Code Navigation
 11. Graph Refresh After Code Changes

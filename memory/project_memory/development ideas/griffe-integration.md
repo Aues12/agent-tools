@@ -43,7 +43,7 @@ Python Source
         Existing raw docstrings
 
 Enriched Semantic Cards and analysis graphs
-  └── Graph Registry + graph-specific adapters
+  └── Graph Registry (schema validation and profile selection)
         └── Viewer
 ```
 
@@ -123,9 +123,9 @@ The original repository inspection established the following:
 
 Existing card IDs use kind:qualified_name, call graph IDs use local names, and viewer IDs are integers. Before cross-graph joins, define a repository-relative module/symbol identity policy. Use source path, qualified name and location to disambiguate where necessary. Do not assume Griffe import paths match existing path-derived names, particularly with hyphenated tool directories, nested definitions and duplicate names.
 
-Retain original IDs and map to viewer-local IDs without losing symbol identity. DFG/CFG nodes represent values and control points, not necessarily code symbols; link them to their owning function where appropriate. Preserve graph-specific meanings of depth, level and flow_level.
+The viewer should accept graph node IDs directly and preserve shared symbol references. DFG/CFG nodes represent values and control points, not necessarily code symbols; link them to their owning function where appropriate. Preserve graph-specific meanings of depth, level and flow_level.
 
-Graph Registry should dispatch by actual input type/version, validate native contracts and adapt them to a common presentation model. Preserve existing semantic_graph support. There is no need to rewrite analysis engines or force their native contracts into a single format immediately.
+Follow the [graph architecture decision](code-analysis-feasibility.md). Producers emit specialized Graph schemas directly. The registry selects the schema and profile by graph type and version. Document breaking changes in a new contract version and explain how to regenerate older artifacts.
 
 ### Dependency and extraction strategy
 
@@ -142,15 +142,18 @@ For richer package-level extraction, evaluate static loading with runtime inspec
 1. Prototype structured docstring parsing on existing Semantic AST output.
 2. Add optional documentation enrichment to Semantic Cards, testing Google-style, missing and malformed docstrings.
 3. Define shared symbol identity and test cross-file collisions and nested definitions.
-4. Adapt existing Call Graph to the viewer through a Graph Registry; preserve semantic_graph compatibility.
-5. Add adapters for existing DFG and CFG, retaining graph-specific metadata.
+4. Implement the shared Graph and Code Graph schemas, then produce and display Call Graph directly through the registry.
+5. Update DFG and CFG producers to emit their specialized schemas, retaining graph-specific metadata.
 6. Evaluate richer Griffe API extraction and develop Object & Type Graph.
 7. Introduce shared Code Symbol Index and cross-graph navigation when justified.
 
-Validate deterministic output, source traceability, no execution of analyzed source, backwards compatibility and graceful fallback. Test on existing agent-tools modules, including book-editing-tools and file-tools.
+Validate deterministic output, source traceability, no execution of analyzed source, explicit graph version handling and graceful documentation fallback. Test on existing agent-tools modules, including book-editing-tools and file-tools.
 
 ## 8. Status
 
-Repository source, documentation, configuration and lockfile were inspected for the original note. No prototype has been executed; Griffe API compatibility, extraction coverage and runtime dependency cost remain to be validated.
+Repository source, documentation, configuration and lockfile were inspected for the original note. An isolated test with griffelib 2.4.1 parsed text, parameters and returns from a Google-style docstring extracted by Semantic AST. Standalone parsing warned about missing types despite source annotations. Join annotations from Semantic AST. Broader coverage and runtime cost remain untested.
 
-This is a development idea, not an approved specification or implementation change.
+Steps 1–2 are implemented in [Semantic Cards](../../../file-tools/semantic_cards/README.md#optional-google-docstring-parsing).
+Use the analysis extra and set `include_documentation` to true. The implementation
+uses lists for returns and a separate `return_type` for the source annotation.
+The remaining roadmap items are proposals.
