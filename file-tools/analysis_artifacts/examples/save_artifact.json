@@ -1,0 +1,8 @@
+{
+  "operation": "save_artifact",
+  "params": {
+    "project_root": ".",
+    "artifact": {"type": "metrics", "functions": 3},
+    "producer": "example"
+  }
+}

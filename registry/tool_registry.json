@@ -793,6 +793,39 @@
           ]
         }
       ]
+    },
+    {
+      "name": "analysis_artifacts",
+      "capability": "analysis_artifact_storage",
+      "path": "file-tools/analysis_artifacts",
+      "entrypoint": "tool.py",
+      "transport": "stdin_json",
+      "status": "experimental",
+      "operations": [
+        "save_artifact",
+        "load_artifact",
+        "list_artifacts",
+        "check_artifact"
+      ],
+      "interfaces": [
+        {
+          "name": "stdin_json",
+          "entrypoint": "tool.py",
+          "transport": "stdin_json"
+        },
+        {
+          "name": "python_api",
+          "entrypoint": "tool.py",
+          "callables": [
+            "save_artifact",
+            "load_artifact",
+            "list_artifacts",
+            "check_artifact",
+            "resolve_artifact",
+            "run"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,63 @@
+name: analysis_artifacts
+type: tool
+capability: analysis_artifact_storage
+purpose: Save, load, list and check project-local JSON analysis artifacts.
+status: experimental
+deterministic: true
+interfaces:
+  - name: stdin_json
+    entrypoint: tool.py
+    transport: stdin_json
+  - name: python_api
+    entrypoint: tool.py
+    callables: [save_artifact, load_artifact, list_artifacts, check_artifact, resolve_artifact, run]
+operations:
+  - name: save_artifact
+    available_via: [stdin_json, python_api]
+    params:
+      project_root: {type: string, required: true}
+      artifact: {type: object, required: true, description: Producer result with type.}
+      source: {type: string, required: false, description: Project-relative source path for module scope.}
+      source_hash: {type: string, required: false, description: Expected SHA-256 of source bytes.}
+      producer: {type: string, required: false}
+      parameters: {type: object, required: false}
+      overwrite: {type: boolean, required: false, default: false}
+    returns:
+      type: object
+      description: artifact_id, project-relative path and status created or updated.
+  - name: load_artifact
+    available_via: [stdin_json, python_api]
+    params:
+      project_root: {type: string, required: true}
+      artifact_id: {type: string, required: true}
+    returns:
+      type: object
+      description: Original JSON result after integrity and type verification.
+  - name: list_artifacts
+    available_via: [stdin_json, python_api]
+    params:
+      project_root: {type: string, required: true}
+      type: {type: string, required: false}
+      source: {type: string, required: false}
+      scope: {type: string, required: false, enum: [module, project]}
+    returns:
+      type: array
+      description: Metadata ordered by artifact ID with exact filters combined by AND.
+  - name: check_artifact
+    available_via: [stdin_json, python_api]
+    params:
+      project_root: {type: string, required: true}
+      artifact_id: {type: string, required: true}
+    returns:
+      type: object
+      description: exists, integrity (valid/invalid/missing), freshness (fresh/stale/unknown) and reasons.
+side_effects:
+  reads:
+    - Manifest, requested artifact and source bytes as needed.
+  writes:
+    - Only save_artifact creates directories and writes managed artifacts, temporary files, lock and manifest under .analysis.
+failure_modes:
+  - Invalid paths, symlinks, unsupported manifests and unapproved replacements fail.
+  - Loading missing or changed data fails. Checking reports missing or changed data.
+validation:
+  - python3 -m unittest discover -s file-tools/analysis_artifacts/tests
