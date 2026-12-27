@@ -709,6 +709,11 @@ surface  object
 detail   object
 ```
 
+When requested, documented module, class and function cards may include
+`surface.summary` and `detail.documentation`. The original `detail.docstring`
+is preserved. Parameter `type` and `return_type` come from source annotations.
+Section entries use `documented_type` for types stated in the docstring.
+
 `depth` comes from structural traversal.
 
 `level` comes from relation analysis where available. For function cards, it

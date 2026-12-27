@@ -60,6 +60,10 @@ _semantic_view = _load_module(
     _TOOL_DIR / "semantic_view.py",
 )
 
+_documentation = _load_module(
+    "semantic_cards_documentation", _TOOL_DIR / "documentation.py"
+)
+
 summary_view = _semantic_view.summary_view
 tree_view = _semantic_view.tree_view
 card_view = _semantic_view.card_view
@@ -70,6 +74,7 @@ def cards_from_source(
     path: str | None = None,
     include_statements: bool = True,
     include_blocks: bool = True,
+    include_documentation: bool = False,
 ) -> dict[str, Any]:
     """Parse Python source and build semantic cards."""
     tree = _semantic_ast.parse_source(source=source, path=path, include_source=False)
@@ -77,6 +82,7 @@ def cards_from_source(
         tree,
         include_statements=include_statements,
         include_blocks=include_blocks,
+        include_documentation=include_documentation,
     )
 
 
@@ -85,6 +91,7 @@ def cards_from_file(
     encoding: str = "utf-8",
     include_statements: bool = True,
     include_blocks: bool = True,
+    include_documentation: bool = False,
 ) -> dict[str, Any]:
     """Read a Python file through semantic_ast and build semantic cards."""
     tree = _semantic_ast.parse_file(path=path, encoding=encoding, include_source=False)
@@ -92,6 +99,7 @@ def cards_from_file(
         tree,
         include_statements=include_statements,
         include_blocks=include_blocks,
+        include_documentation=include_documentation,
     )
 
 
@@ -99,6 +107,7 @@ def build_cards(
     tree: Mapping[str, Any],
     include_statements: bool = True,
     include_blocks: bool = True,
+    include_documentation: bool = False,
 ) -> dict[str, Any]:
     """Build semantic cards and relations from a normalized semantic AST tree."""
     if not isinstance(tree, Mapping):
@@ -109,6 +118,7 @@ def build_cards(
     builder = _CardBuilder(
         include_statements=include_statements,
         include_blocks=include_blocks,
+        include_documentation=include_documentation,
     )
     return builder.build(tree)
 
@@ -123,6 +133,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 params["tree"],
                 include_statements=bool(params.get("include_statements", True)),
                 include_blocks=bool(params.get("include_blocks", True)),
+                include_documentation=params.get("include_documentation", False),
             )
             message = "Built semantic cards from semantic AST"
         elif operation == "cards_from_source":
@@ -131,6 +142,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 path=params.get("path"),
                 include_statements=bool(params.get("include_statements", True)),
                 include_blocks=bool(params.get("include_blocks", True)),
+                include_documentation=params.get("include_documentation", False),
             )
             message = "Parsed Python source and built semantic cards"
         elif operation == "cards_from_file":
@@ -139,6 +151,7 @@ def run(input_data: dict[str, Any]) -> dict[str, Any]:
                 encoding=params.get("encoding", "utf-8"),
                 include_statements=bool(params.get("include_statements", True)),
                 include_blocks=bool(params.get("include_blocks", True)),
+                include_documentation=params.get("include_documentation", False),
             )
             message = "Parsed Python file and built semantic cards"
         elif operation == "summary_view":
@@ -196,9 +209,18 @@ def main() -> None:
 class _CardBuilder:
     """Collect cards and relations while walking a semantic AST."""
 
-    def __init__(self, *, include_statements: bool, include_blocks: bool) -> None:
+    def __init__(
+        self,
+        *,
+        include_statements: bool,
+        include_blocks: bool,
+        include_documentation: bool,
+    ) -> None:
         """Initialize builder state for one card generation run."""
         self.include_statements = include_statements
+        if not isinstance(include_documentation, bool):
+            raise TypeError("include_documentation must be a boolean")
+        self.include_documentation = include_documentation
         self.include_blocks = include_blocks
         self.cards: list[dict[str, Any]] = []
         self.card_index: dict[str, dict[str, Any]] = {}
@@ -479,6 +501,8 @@ class _CardBuilder:
                 "trace": trace,
             }
         )
+        if self.include_documentation and clean_detail.get("docstring"):
+            _documentation.enrich(card, node)
         card["children"] = []
         self.cards.append(card)
         self.card_index[card_id] = card

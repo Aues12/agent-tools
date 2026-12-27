@@ -178,3 +178,28 @@ Build a compact view for one card from an existing semantic card result.
 ```bash
 python3 -m unittest discover -s file-tools/semantic_cards/tests
 ```
+
+## Optional Google docstring parsing
+
+From the repository root, run the example with the analysis extra.
+
+```sh
+uv run --locked --extra analysis python file-tools/semantic_cards/semantic_cards.py < file-tools/semantic_cards/examples/documentation.json
+```
+
+Set `include_documentation` to `true` on `cards_from_source`, `cards_from_file`
+or `build_cards`. The default is false. Griffe parses existing AST docstrings
+without importing the analyzed code. Cards without docstrings stay unchanged.
+
+- `surface.summary` holds the first line. `detail.docstring` retains the original AST text.
+- `detail.documentation` can include summary, description and lists of parameters,
+  returns, raises and attributes. Each entry includes a description and may
+  include a name and a docstring-derived `documented_type`.
+- Parameter `type` and overall `return_type` use supported source annotations
+  (names, dotted names, constants, generic types and unions) when available.
+- `card_view` exposes the short summary and the structured documentation.
+- Missing Griffe or a parser exception produces `documentation.warnings`.
+  Malformed sections can yield partial results with Griffe diagnostics on stderr.
+  Unsupported section kinds appear in `unparsed_sections`.
+
+Run the full suite with `uv run --locked --extra analysis python -m unittest discover -s file-tools/semantic_cards/tests`.

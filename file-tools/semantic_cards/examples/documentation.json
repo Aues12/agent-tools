@@ -1,0 +1,8 @@
+{
+  "operation": "cards_from_source",
+  "params": {
+    "include_documentation": true,
+    "path": "inventory.py",
+    "source": "def remaining(stock: int, demand: int) -> int:\n    \"\"\"Calculate remaining stock.\n\n    Args:\n        stock: Available units.\n        demand: Requested units.\n\n    Returns:\n        Units remaining after demand.\n    \"\"\"\n    return stock - demand"
+  }
+}

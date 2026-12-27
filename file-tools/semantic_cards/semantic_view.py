@@ -141,7 +141,7 @@ def card_view(cards: Mapping[str, Any], card_id: str) -> dict[str, Any]:
         raise ValueError(f"card not found: {card_id}")
 
     relation_index = build_relation_index(cards)
-    return {
+    view = {
         "type": "semantic_card_view",
         "card_id": card_id,
         "kind": _card_kind(card),
@@ -157,6 +157,10 @@ def card_view(cards: Mapping[str, Any], card_id: str) -> dict[str, Any]:
         },
         "summary": _summary(card),
     }
+    detail = card.get("detail")
+    if isinstance(detail, Mapping) and "documentation" in detail:
+        view["documentation"] = detail["documentation"]
+    return view
 
 
 def _validate_cards(cards: Mapping[str, Any]) -> None:
@@ -321,6 +325,10 @@ def _location(card: Mapping[str, Any]) -> str | None:
 
 def _summary(card: Mapping[str, Any]) -> str:
     """Return the best available card summary text."""
+    surface = card.get("surface")
+    if isinstance(surface, Mapping) and isinstance(surface.get("summary"), str):
+        if surface["summary"].strip():
+            return surface["summary"].strip()
     detail = card.get("detail")
     if isinstance(detail, Mapping):
         docstring = detail.get("docstring")
