@@ -44,7 +44,9 @@ class SemanticObservatoryPipelineTests(unittest.TestCase):
             self.assertIn("warnings", card["documentation"])
 
     def test_generated_cards_follow_the_shared_schema(self):
-        schema_path = TOOL_PATH.parents[2] / "schemas/observatory/observatory-card.schema.json"
+        schema_path = (
+            TOOL_PATH.parents[2] / "schemas/observatory/observatory-card.schema.json"
+        )
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         Draft7Validator.check_schema(schema)
         validator = Draft7Validator(schema)
