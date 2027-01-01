@@ -1,5 +1,7 @@
 # agent-tools
 
+[![Documentation](https://readthedocs.org/projects/agent-tools/badge/?version=latest)](https://agent-tools.readthedocs.io/en/latest/)
+
 `agent-tools` is an experimental repository of independent tools with shared,
 agent-compatible contracts. Instead of recreating each procedure from scratch,
 an agent can select a bounded tool, supply its parameters, and inspect the
