@@ -36,6 +36,8 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 
 - [Book Editing](tools/book-editing/index.md) — Inspect, audit, compare, plan and safely edit manuscripts.
 
+- [Semantic Graph Viewer](tools/visual-tools/semantic-graph-viewer.md) — Explore graph relationships and study cards in your browser.
+
 ## API Reference
 
 - [Book Editing API Reference](api-reference/book-editing/index.md) — Explore Python functions and data models generated from source docstrings.

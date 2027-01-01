@@ -50,6 +50,9 @@ nav:
           - DOCX Assemble: tools/book-editing/docx-assemble.md
           - Manuscript Find and Replace: tools/book-editing/manuscript-find-replace.md
 
+      - Visual Tools:
+          - Semantic Graph Viewer: tools/visual-tools/semantic-graph-viewer.md
+
   - API Reference:
       - Book Editing:
           - Overview: api-reference/book-editing/index.md
