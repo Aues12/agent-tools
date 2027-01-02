@@ -33,6 +33,9 @@ Agent Tools is an experimental collection of independent, reusable Python tools 
 - [Semantic Cards](tools/code-analysis/semantic-cards.md) — Navigate localized code representations and relationships.
 - [Semantic CFG](tools/code-analysis/semantic-cfg.md) — Analyze local control flow within functions.
 - [Semantic DFG](tools/code-analysis/semantic-dfg.md) — Analyze local value dependencies and transformations.
+- [Semantic Observatory Pipeline](tools/code-analysis/semantic-observatory-pipeline.md) — Analyze one Python file and prepare Observatory UI data.
+
+- [Semantic Graph](tools/graph-tools/semantic-graph.md) — Build and save a graph in a terminal session.
 
 - [Book Editing](tools/book-editing/index.md) — Inspect, audit, compare, plan and safely edit manuscripts.
 

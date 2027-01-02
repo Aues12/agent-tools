@@ -82,4 +82,4 @@ npm run build
 - [Semantic graph data contract](https://github.com/Aues12/agent-tools/blob/main/schemas/graphs/semantic-graph.md)
 - [Viewer guide and Study card conventions](https://github.com/Aues12/agent-tools/blob/main/visual-tools/semantic_graph_viewer/README.md)
 - [Viewer source](https://github.com/Aues12/agent-tools/tree/main/visual-tools/semantic_graph_viewer/src) and [input validator](https://github.com/Aues12/agent-tools/blob/main/visual-tools/semantic_graph_viewer/src/data/graph.ts)
-- [Semantic Graph tool](https://github.com/Aues12/agent-tools/blob/main/file-tools/semantic_graph/README.md) for creating and updating graphs
+- [Semantic Graph tool](../graph-tools/semantic-graph.md) for creating and updating graphs

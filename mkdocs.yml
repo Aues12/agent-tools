@@ -35,6 +35,10 @@ nav:
           - Semantic Cards: tools/code-analysis/semantic-cards.md
           - Semantic CFG: tools/code-analysis/semantic-cfg.md
           - Semantic DFG: tools/code-analysis/semantic-dfg.md
+          - Semantic Observatory Pipeline: tools/code-analysis/semantic-observatory-pipeline.md
+
+      - Graph Tools:
+          - Semantic Graph: tools/graph-tools/semantic-graph.md
 
       - Book Editing:
           - Overview: tools/book-editing/index.md
